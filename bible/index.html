@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heavenly Hand — Game Bible</title>
+<style>
+  :root{
+    --bone:#efe6d2; --bone-2:#e2d5bb; --ink:#1d1a16; --ink-2:#4a433a;
+    --felt:#2f4a3f; --jade:#5f8f78; --teak:#7a4e2d; --brass:#a88a55; --rule:#cbbd9f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bone);color:var(--ink);font:16px/1.6 "Iowan Old Style","Palatino Linotype",Georgia,serif}
+  header{background:var(--felt);color:var(--bone);padding:72px 8vw 56px}
+  header .kicker{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--brass)}
+  header h1{font-size:clamp(40px,7vw,88px);margin:.2em 0 .1em;font-weight:500;letter-spacing:-.01em}
+  header h1 span{font-family:"Songti SC","Noto Serif CJK SC",serif;color:var(--bone-2);margin-left:.3em;font-size:.7em}
+  header p{max-width:60ch;color:var(--bone-2);font-size:19px}
+  nav{position:sticky;top:0;background:var(--bone);border-bottom:1px solid var(--rule);display:flex;gap:28px;padding:14px 8vw;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;z-index:2}
+  nav a{color:var(--ink-2);text-decoration:none}
+  nav a:hover{color:var(--teak)}
+  main{padding:0 8vw 120px}
+  section.part{padding-top:72px}
+  .part-head{display:flex;align-items:baseline;gap:18px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+  .part-head .num{font:600 13px ui-monospace,Menlo,monospace;color:var(--teak)}
+  .part-head h2{font-size:40px;font-weight:500;margin:0}
+  h3{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--teak);margin:44px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+  .tile{background:#f7f1e3;border:1px solid var(--rule);border-radius:10px;padding:20px 20px 18px;box-shadow:0 2px 0 var(--bone-2),0 6px 14px rgba(29,26,22,.06)}
+  .tile h4{margin:0 0 6px;font-size:20px;font-weight:500}
+  .tile p{margin:0;color:var(--ink-2)}
+  .tag{display:inline-block;font:600 10px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;padding:3px 7px;border-radius:4px;margin-bottom:10px}
+  .tag.locked{background:var(--felt);color:var(--bone)}
+  .tag.draft{background:var(--bone-2);color:var(--ink-2)}
+  .tag.open{background:transparent;border:1px dashed var(--teak);color:var(--teak)}
+  .swatches{display:flex;flex-wrap:wrap;gap:12px}
+  .sw{width:120px}
+  .sw i{display:block;height:72px;border-radius:8px;border:1px solid var(--rule)}
+  .sw small{display:block;margin-top:6px;font:12px ui-monospace,Menlo,monospace;color:var(--ink-2)}
+  .rule{background:var(--ink);color:var(--bone);border-radius:10px;padding:26px 28px;font-size:22px;margin-top:20px}
+  ul.q{margin:0;padding-left:20px;color:var(--ink-2)} ul.q li{margin:6px 0}
+  .loop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:600 13px ui-monospace,Menlo,monospace}
+  .loop span{background:#f7f1e3;border:1px solid var(--rule);border-radius:6px;padding:10px 14px}
+  .loop b{color:var(--teak)}
+  footer{padding:40px 8vw;border-top:1px solid var(--rule);font:12px ui-monospace,Menlo,monospace;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Game bible · working draft · v0</div>
+  <h1>Heavenly Hand<span>天胡</span></h1>
+  <p>A premium Singapore-style mahjong game. Mahjong is the core action. The game is everything around it: a world, a cast, collectibles, points, challenges and status.</p>
+</header>
+<nav><a href="#lore">01 Lore &amp; design</a><a href="#mechanics">02 Mechanics</a><a href="#open">Open questions</a></nav>
+<main>
+
+<section class="part" id="lore">
+  <div class="part-head"><span class="num">01</span><h2>Lore &amp; design</h2></div>
+
+  <h3>The world</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag open">open</span><h4>Setting</h4><p>Contemporary Singapore, a heightened or mythic Singapore, or something else? To be decided.</p></div>
+    <div class="tile"><span class="tag open">open</span><h4>The player</h4><p>Who are you in this world, and why are you at the table?</p></div>
+    <div class="tile"><span class="tag open">open</span><h4>Narrative spine</h4><p>A campaign, a parlour you build, a family story, or ambient lore only?</p></div>
+  </div>
+
+  <h3>The cast</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag draft">draft</span><h4>The defensive aunty</h4><p>Never feeds you a tile. Wins slow and small. Beating her means out-waiting her.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>The reckless uncle</h4><p>Chases big hands. Either explodes or collapses.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>The sharp student</h4><p>Plays by the numbers and reads every discard.</p></div>
+    <div class="tile"><span class="tag open">open</span><h4>More characters</h4><p>Each needs a story, a table and a play style that is their personality.</p></div>
+  </div>
+
+  <h3>Material &amp; light</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag locked">locked</span><h4>Tactile, not casino</h4><p>Heavy bone and bamboo tiles, real recorded clack, textured felt. No gold-and-red.</p></div>
+    <div class="tile"><span class="tag locked">locked</span><h4>Warm shophouse light</h4><p>Kopitiam and shophouse interiors, late afternoon, fans turning.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Limited sets break the baseline</h4><p>Jade, enamel, brushed steel, ink-wash, retro-futurist chrome (F84), artist collaborations.</p></div>
+  </div>
+
+  <h3>Palette (placeholder)</h3>
+  <div class="swatches">
+    <div class="sw"><i style="background:#efe6d2"></i><small>bone</small></div>
+    <div class="sw"><i style="background:#2f4a3f"></i><small>felt</small></div>
+    <div class="sw"><i style="background:#5f8f78"></i><small>jade</small></div>
+    <div class="sw"><i style="background:#7a4e2d"></i><small>teak</small></div>
+    <div class="sw"><i style="background:#a88a55"></i><small>brass</small></div>
+    <div class="sw"><i style="background:#1d1a16"></i><small>ink</small></div>
+  </div>
+
+  <h3>Brand</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag draft">draft</span><h4>Name</h4><p>Heavenly Hand (天胡) is the working title, meaning a win on the deal. Alternatives are Thirteen Wonders and Jade &amp; Bone. Availability not yet checked.</p></div>
+    <div class="tile"><span class="tag open">open</span><h4>Label</h4><p>A separate games label, not Kamino. Name to be decided, avoiding Königsberg and Kongsberg.</p></div>
+    <div class="tile"><span class="tag open">open</span><h4>Voice &amp; wordmark</h4><p>Tone of voice, wordmark and app icon.</p></div>
+  </div>
+</section>
+
+<section class="part" id="mechanics">
+  <div class="part-head"><span class="num">02</span><h2>Mechanics</h2></div>
+
+  <h3>Core loop (draft)</h3>
+  <div class="loop"><span>Spend points</span><b>→</b><span>Play a hand</span><b>→</b><span>Fill mastery</span><b>→</b><span>Open a pack</span><b>→</b><span>Complete a set</span><b>→</b><span>Unlock a table</span></div>
+
+  <h3>Systems</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag locked">locked</span><h4>Rules base</h4><p>Singapore rules: 148 tiles with animals and flowers, tai cap, animal bites, shooter-pays. House-rule toggles later.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Points, the fuel</h4><p>Table stakes with a daily free allowance. Can be bought, but never cashed out, traded or gifted. Losing costs fuel, never progress.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Mastery, the progress</h4><p>Fills from playing well, not only winning big: defending, reading discards, closing hands. Tiers unlock packs.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Tile sets</h4><p>Complete a 144-tile limited set to unlock its full table: skin, felt, sound and shuffle.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Dust</h4><p>Duplicates break down into dust, which crafts a specific missing tile.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Hands of record</h4><p>Rare hands get a cinematic and are saved as replayable trophies. They can't be bought.</p></div>
+  </div>
+
+  <h3>Modes</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag draft">draft</span><h4>Practice</h4><p>You against three AI opponents.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Character ladder</h4><p>Climb through the cast. Beating a character unlocks their story and table.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Friend tables</h4><p>Private tables where your setup is your identity.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Ranked</h4><p>MMR that can't be bought, with anti-collusion.</p></div>
+  </div>
+
+  <h3>Challenges</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag draft">draft</span><h4>Daily</h4><p>Three small ones, like "win with all bamboo" or "a full round without feeding a discard".</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Weekly</h4><p>A themed table with a twist.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Character</h4><p>Beat the aunty at her own defensive game.</p></div>
+    <div class="tile"><span class="tag draft">draft</span><h4>Seasonal</h4><p>Lunar New Year, Mid-Autumn and similar, each with an event-only limited set.</p></div>
+  </div>
+
+  <div class="rule">Money buys time at the table. Everything you show off is earned by playing.</div>
+
+  <h3>Compliance guardrails</h3>
+  <div class="grid">
+    <div class="tile"><span class="tag locked">locked</span><h4>Non-cashable</h4><p>Points, packs and items can't be cashed out, traded or gifted, which keeps the game outside the Gambling Control Act.</p></div>
+    <div class="tile"><span class="tag open">open</span><h4>To do</h4><p>Lawyer check, published pack odds and a 17+/18+ store rating.</p></div>
+  </div>
+</section>
+
+<section class="part" id="open">
+  <div class="part-head"><span class="num">··</span><h2>Open questions</h2></div>
+  <h3>Lore</h3>
+  <ul class="q">
+    <li>What is the world, and who is the player in it?</li>
+    <li>Is there a narrative spine, or is the lore ambient?</li>
+    <li>What does 天胡 promise as a brand?</li>
+    <li>How many characters at launch, and what is each one's table?</li>
+  </ul>
+  <h3>Mechanics</h3>
+  <ul class="q">
+    <li>What is the primary meta loop: collection, the ladder, a parlour you build, or a season pass?</li>
+    <li>How do points, mastery and dust fit together without feeling like three currencies?</li>
+    <li>What makes a 10-minute session feel complete?</li>
+    <li>What is the screenshot moment?</li>
+    <li>Which retention hooks work without dark patterns?</li>
+  </ul>
+</section>
+
+</main>
+<footer>Heavenly Hand · game bible v0 · source of truth for prose is vision.md · engine and platforms deliberately deferred</footer>
+</body>
+</html>
