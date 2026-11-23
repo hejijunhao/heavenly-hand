@@ -15,3 +15,6 @@ This repo is the game bible for **Heavenly Hand (天胡)**, a premium Singapore-
 - Hard rule: money buys time at the table; everything you show off is earned by playing. Points, packs and items are never cashable, tradeable or giftable.
 - When a decision is agreed, update `vision.md` (prose source of truth) and `bible/index.html` (visual bible). Mark tiles `locked`, `draft` or `open`.
 - Commit small, with clear messages. Don't push without Phil's say-so.
+
+## Reference
+- `refs/actionable-gamification.txt` (gitignored, Phil's copy): Yu-kai Chou, *Actionable Gamification* (the Octalysis framework, 8 core drives). Use it as the shared vocabulary for the mechanics phase. Map each system to its core drives, and prefer white-hat drives (meaning, accomplishment, ownership, creativity, social) over black-hat ones (scarcity, unpredictability, loss avoidance) except where we use those deliberately.
