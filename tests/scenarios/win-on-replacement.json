@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "name": "win-on-replacement",
+  "description": "East's hand is complete on D1 but has no tai. It draws North's flower, which scores nothing for East, and the replacement is the D1: a win on a replacement tile, one tai.",
+  "config": {"rules":"sg-v1","seed":1,"seats":[{"controller":"scripted"},{"controller":"scripted"},{"controller":"scripted"},{"controller":"scripted"}],"firstDealer":0,"maxHands":1},
+  "wall": [
+    "C1", "C2", "C3", "C4", "C2", "C5", "C8", "D2", "C3", "C6", "C9", "D3", "C1", "C4", "C7", "D1",
+    "C5", "C6", "C7", "C8", "D5", "D8", "B2", "B5", "D6", "D9", "B3", "B6", "D4", "D7", "B1", "B4",
+    "C9", "D5", "D5", "D5", "B8", "HE", "HS", "HW", "B9", "HE", "HS", "HW", "B7", "HZ", "HF", "HB",
+    "D1", "HN", "HN", "HE", "F4", "C1", "C1", "C2", "C2", "C3", "C3", "C4", "C4", "C5", "C5", "C6",
+    "C6", "C7", "C7", "C8", "C8", "C9", "C9", "D1", "D2", "D2", "D2", "D3", "D3", "D3", "D4", "D4",
+    "D4", "D6", "D6", "D6", "D7", "D7", "D7", "D8", "D8", "D8", "D9", "D9", "D9", "B1", "B1", "B1",
+    "B2", "B2", "B2", "B3", "B3", "B3", "B4", "B4", "B4", "B5", "B5", "B5", "B6", "B6", "B6", "B7",
+    "B7", "B7", "B8", "B8", "B8", "B9", "B9", "B9", "HE", "HS", "HS", "HW", "HW", "HN", "HN", "HZ",
+    "HZ", "HZ", "HF", "HF", "HF", "HB", "HB", "HB", "F1", "F2", "F3", "S1", "S2", "S3", "S4", "AC",
+    "AM", "AR", "AP", "D1"
+  ],
+  "intents": [
+    {"type":"win","seat":0},
+    {"type":"nextHand","seat":0}
+  ],
+  "expect": {
+    "events": [
+      {"seq":0,"type":"gameStarted","rules":"sg-v1","seed":1,"seats":[{"seat":0,"controller":"scripted","profile":null},{"seat":1,"controller":"scripted","profile":null},{"seat":2,"controller":"scripted","profile":null},{"seat":3,"controller":"scripted","profile":null}]},
+      {"seq":1,"type":"handStarted","hand":0,"roundWind":"E","dealer":0,"dealerStreak":0,"wallSize":148,"deadWall":15},
+      {"seq":2,"type":"dealt","hands":[[{"id":0,"kind":"C1"},{"id":1,"kind":"C2"},{"id":2,"kind":"C3"},{"id":3,"kind":"C4"},{"id":16,"kind":"C5"},{"id":17,"kind":"C6"},{"id":18,"kind":"C7"},{"id":19,"kind":"C8"},{"id":32,"kind":"C9"},{"id":33,"kind":"D5"},{"id":34,"kind":"D5"},{"id":35,"kind":"D5"},{"id":48,"kind":"D1"}],[{"id":4,"kind":"C2"},{"id":5,"kind":"C5"},{"id":6,"kind":"C8"},{"id":7,"kind":"D2"},{"id":20,"kind":"D5"},{"id":21,"kind":"D8"},{"id":22,"kind":"B2"},{"id":23,"kind":"B5"},{"id":36,"kind":"B8"},{"id":37,"kind":"HE"},{"id":38,"kind":"HS"},{"id":39,"kind":"HW"},{"id":49,"kind":"HN"}],[{"id":8,"kind":"C3"},{"id":9,"kind":"C6"},{"id":10,"kind":"C9"},{"id":11,"kind":"D3"},{"id":24,"kind":"D6"},{"id":25,"kind":"D9"},{"id":26,"kind":"B3"},{"id":27,"kind":"B6"},{"id":40,"kind":"B9"},{"id":41,"kind":"HE"},{"id":42,"kind":"HS"},{"id":43,"kind":"HW"},{"id":50,"kind":"HN"}],[{"id":12,"kind":"C1"},{"id":13,"kind":"C4"},{"id":14,"kind":"C7"},{"id":15,"kind":"D1"},{"id":28,"kind":"D4"},{"id":29,"kind":"D7"},{"id":30,"kind":"B1"},{"id":31,"kind":"B4"},{"id":44,"kind":"B7"},{"id":45,"kind":"HZ"},{"id":46,"kind":"HF"},{"id":47,"kind":"HB"},{"id":51,"kind":"HE"}]]},
+      {"seq":3,"type":"drew","seat":0,"tile":{"id":52,"kind":"F4"},"from":"front","reason":"turn","wallLeft":80},
+      {"seq":4,"type":"flower","seat":0,"tile":{"id":52,"kind":"F4"}},
+      {"seq":5,"type":"drew","seat":0,"tile":{"id":147,"kind":"D1"},"from":"back","reason":"flower","wallLeft":79},
+      {"seq":6,"type":"intentRequested","seat":0,"context":"turn","tile":null,"options":[{"type":"win","seat":0},{"type":"discard","seat":0,"tileId":0},{"type":"discard","seat":0,"tileId":1},{"type":"discard","seat":0,"tileId":2},{"type":"discard","seat":0,"tileId":3},{"type":"discard","seat":0,"tileId":16},{"type":"discard","seat":0,"tileId":17},{"type":"discard","seat":0,"tileId":18},{"type":"discard","seat":0,"tileId":19},{"type":"discard","seat":0,"tileId":32},{"type":"discard","seat":0,"tileId":48},{"type":"discard","seat":0,"tileId":147},{"type":"discard","seat":0,"tileId":33},{"type":"discard","seat":0,"tileId":34},{"type":"discard","seat":0,"tileId":35}]},
+      {"seq":7,"type":"won","seat":0,"winType":"replacement","from":null,"tile":{"id":147,"kind":"D1"},"concealed":[{"id":0,"kind":"C1"},{"id":1,"kind":"C2"},{"id":2,"kind":"C3"},{"id":3,"kind":"C4"},{"id":16,"kind":"C5"},{"id":17,"kind":"C6"},{"id":18,"kind":"C7"},{"id":19,"kind":"C8"},{"id":32,"kind":"C9"},{"id":48,"kind":"D1"},{"id":147,"kind":"D1"},{"id":33,"kind":"D5"},{"id":34,"kind":"D5"},{"id":35,"kind":"D5"}],"melds":[],"bonus":[{"id":52,"kind":"F4"}],"sets":[{"type":"chow","tiles":[{"id":0,"kind":"C1"},{"id":1,"kind":"C2"},{"id":2,"kind":"C3"}],"concealed":true,"from":null},{"type":"chow","tiles":[{"id":3,"kind":"C4"},{"id":16,"kind":"C5"},{"id":17,"kind":"C6"}],"concealed":true,"from":null},{"type":"chow","tiles":[{"id":18,"kind":"C7"},{"id":19,"kind":"C8"},{"id":32,"kind":"C9"}],"concealed":true,"from":null},{"type":"pong","tiles":[{"id":33,"kind":"D5"},{"id":34,"kind":"D5"},{"id":35,"kind":"D5"}],"concealed":true,"from":null}],"pair":[{"id":48,"kind":"D1"},{"id":147,"kind":"D1"}],"special":null},
+      {"seq":8,"type":"scored","seat":0,"tai":1,"taiUncapped":1,"items":[{"rule":"replacementWin","count":1,"tai":1}],"payments":[{"from":1,"to":0,"amount":2},{"from":2,"to":0,"amount":2},{"from":3,"to":0,"amount":2}],"scores":[6,-2,-2,-2]},
+      {"seq":9,"type":"handEnded","result":"win","hands":[[{"id":0,"kind":"C1"},{"id":1,"kind":"C2"},{"id":2,"kind":"C3"},{"id":3,"kind":"C4"},{"id":16,"kind":"C5"},{"id":17,"kind":"C6"},{"id":18,"kind":"C7"},{"id":19,"kind":"C8"},{"id":32,"kind":"C9"},{"id":48,"kind":"D1"},{"id":147,"kind":"D1"},{"id":33,"kind":"D5"},{"id":34,"kind":"D5"},{"id":35,"kind":"D5"}],[{"id":4,"kind":"C2"},{"id":5,"kind":"C5"},{"id":6,"kind":"C8"},{"id":7,"kind":"D2"},{"id":20,"kind":"D5"},{"id":21,"kind":"D8"},{"id":22,"kind":"B2"},{"id":23,"kind":"B5"},{"id":36,"kind":"B8"},{"id":37,"kind":"HE"},{"id":38,"kind":"HS"},{"id":39,"kind":"HW"},{"id":49,"kind":"HN"}],[{"id":8,"kind":"C3"},{"id":9,"kind":"C6"},{"id":10,"kind":"C9"},{"id":11,"kind":"D3"},{"id":24,"kind":"D6"},{"id":25,"kind":"D9"},{"id":26,"kind":"B3"},{"id":27,"kind":"B6"},{"id":40,"kind":"B9"},{"id":41,"kind":"HE"},{"id":42,"kind":"HS"},{"id":43,"kind":"HW"},{"id":50,"kind":"HN"}],[{"id":12,"kind":"C1"},{"id":13,"kind":"C4"},{"id":14,"kind":"C7"},{"id":15,"kind":"D1"},{"id":28,"kind":"D4"},{"id":29,"kind":"D7"},{"id":30,"kind":"B1"},{"id":31,"kind":"B4"},{"id":44,"kind":"B7"},{"id":51,"kind":"HE"},{"id":45,"kind":"HZ"},{"id":46,"kind":"HF"},{"id":47,"kind":"HB"}]],"melds":[[],[],[],[]],"dealerStays":true,"nextDealer":0},
+      {"seq":10,"type":"intentRequested","seat":0,"context":"handEnd","tile":null,"options":[{"type":"nextHand","seat":0}]},
+      {"seq":11,"type":"gameEnded","handsPlayed":1,"scores":[6,-2,-2,-2]}
+    ],
+    "scores": [6,-2,-2,-2]
+  }
+}
