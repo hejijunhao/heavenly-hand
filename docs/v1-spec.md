@@ -104,9 +104,9 @@ Not in v1: instant payments during a hand (animal pairs, kongs), robbing a kong,
 
 - Shanten-based discard choice plus sensible claim logic.
 - **Three knobs**, each an integer from 0 to 100, in `config/ai.json`:
-  - **`defence`**: how much a discard's danger counts against it. At 0 the AI plays its own hand only. At 100 it will break a ready hand rather than throw a live tile at a seat with melds down.
+  - **`defence`**: how much a discard's danger counts against it. At 0 the AI plays its own hand only. From about 90 up it will break a ready hand rather than throw a live middle tile at a seat that shows a strong threat: three melds down, or two melds late in the hand, with tai on show. Against anything less, a ready hand keeps pushing at any setting; a hand that is far from ready folds much sooner.
   - **`speedOverValue`**: at 100 it takes the shortest road to any winning hand. Toward 0 it leans harder toward flushes and all pongs, accepting a slower hand for more tai.
-  - **`claimAppetite`**: how readily it calls a discard. At 100 it calls anything that shortens the hand. Near 0 it calls only late, when the call makes it ready or secures its one tai.
+  - **`claimAppetite`**: how readily it calls a discard. At 100 it calls anything that shortens the hand. Near 0 it calls only a tile that both makes the hand ready and secures its one tai, and only once some of the wall has gone (at 0, about three quarters of it). One of the two is not enough at a low appetite, however late it is.
 - If "three knobs" was meant as three difficulty levels, the same three parameters give three presets.
 - Character play styles are presets of those knobs. The default opponents and their presets are in [lore/cast.md](lore/cast.md): `ah-ma`, `pak-rahim` and `kai`, plus a neutral `balanced`.
 - The AI sees only what a player in its seat could see. It is handed a view built for its seat, never core's state.
@@ -117,7 +117,9 @@ How it thinks (M1):
 - **The one-tai minimum shapes everything.** A hand is costed along several routes to a hand that can actually be declared: the standard hand (free only if tai is already certain from bonus tiles or a value-honour set, otherwise charged a "hope" penalty), a pong of a held pair of dragons or winds that score, all pongs, a half flush, a full flush. The cheapest route is the plan.
 - **Discards** are scored by the cost of the hand left behind, the number of unseen tiles that would improve it, and the danger of the tile times `defence`.
 - **Danger** comes from what is visible: a tile a seat has just let go is safe against that seat; tiles it let go a turn or two ago are probably safe; a seat with melds down, or deep into the hand, is a bigger threat; a seat showing no tai at all is a smaller one.
-- **Claims** are taken when they bring the hand closer and `claimAppetite` plus urgency (how late it is, whether the call makes the hand ready, whether it secures the tai) reaches a threshold.
+- **Push or fold.** Danger is discounted for a hand that is ready or nearly so, which has something to lose by folding. The discount does not apply against a seat whose threat has reached `threatStrong`: there the danger counts in full and more, whatever the hand.
+- **Claims** are taken when they bring the hand closer and `claimAppetite` plus urgency reaches `claimThreshold` (100). Urgency is up to 40 for how much of the wall has gone, plus 30 if the call makes the hand ready, plus 40 if it secures the tai. An exposed kong has a lower threshold, since it costs no discard.
+- One `claimAppetite` covers chows and pongs alike. A character who pongs eagerly but seldom chows (Pak Rahim, in the cast notes) gets that only indirectly, from a low `speedOverValue` steering him toward all pongs and flushes.
 
 The shared tuning numbers (`weights` in `config/ai.json`) are described in `config/README.md`. `pnpm ai:stats` measures win, deal-in and claim rates over seeded hands.
 
@@ -256,5 +258,6 @@ Capacitor wrappers for iOS and Android. Rigged 3D characters through Blender and
 - Tile backs: honey bamboo as written, or green as in the approved concept images? (See [art-direction.md](art-direction.md), section 3.)
 - The starter tai table and the payment scale. M1 ships the table above and the doubling scale in section 5. Both are config.
 - Whether "three difficulty knobs" means three parameters or three levels. M1 builds three parameters; levels would be further presets.
-- Balance between the three characters. They play differently and measurably so, but Ah Ma's concealed, defensive style scores worst over many hands. That is a tuning pass in `config/ai.json`, not a code change.
+- Balance between the three characters. They play differently and measurably so, and Ah Ma deals in least, but her concealed, defensive style scores worst over many hands. That is a tuning pass in `config/ai.json`, not a code change.
+- Whether the AI needs a fourth knob to tell pongs from chows, so that Pak Rahim's "pongs eagerly, seldom chows" can be set directly.
 - Font licences for the commercial faces. v1 uses the free stand-ins.

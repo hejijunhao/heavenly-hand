@@ -281,7 +281,7 @@ Followed by `intentRequested` with `context: "handEnd"` (unless all four seats a
 
 ### `intentRejected`
 
-The intent could not be accepted. State is unchanged and any open request stands. It is the only event `submit` returns in that case.
+The intent could not be accepted. Apart from `seq`, which advances by one for the rejection itself like for any other event, state is unchanged and any open request stands. It is the only event `submit` returns in that case.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -356,6 +356,7 @@ A client for one seat receives `viewFor(events, seat)`:
 - `dealt` and `drew`: other seats' tiles have `kind: null`.
 - `kongDeclared`: another seat's concealed kong has `kind: null` on all four tiles.
 - `intentRequested` and `intentRejected` addressed to other seats are **left out**, because their options would give a hand away. `seq` therefore has gaps in a view; the values still match the full stream.
+- An `intentRejected` with `seat: -1` (the intent named no real seat) is kept in **every** seat's view. It reveals nothing, and it means a client that sends a malformed intent always sees the rejection in its own view.
 - Everything else is public and unchanged: flowers, discards, claimed melds, `won`, `scored` and `handEnded`, which reveals everything.
 
 The v1 renderer must consume the seat-0 view, not the full stream, so that nothing on screen can leak a hidden tile by accident.

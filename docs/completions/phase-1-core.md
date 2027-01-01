@@ -18,10 +18,10 @@ M1 is headless. There is no screen, so the screen review rule did not apply and 
 | Config | `config/rules/sg-v1.json`, `config/ai.json`, `config/README.md` | Rules numbers, tai table, payment scale, AI weights and the four profiles, with field notes. `src/core/config.ts` validates them |
 | Headless | `src/headless/`, `scripts/` | Transcript, play loop with seat policies, scenario runner, `pnpm play`, `pnpm ai:stats`, `pnpm scenarios:record` |
 | Golden scenarios | `tests/scenarios/*.json` | 20 language-neutral scenarios with exact expected events and scores |
-| Tests | `tests/` | 354 tests in 19 files, including a replay checker that rebuilds the table from the event stream |
+| Tests | `tests/` | 369 tests in 19 files, including a replay checker that rebuilds the table from the event stream |
 | SOP files | `.claude/commands/review_completions.md`, `.github/pull_request_template.md`, `.github/workflows/ci.yml` | Added on this branch as the M1 brief asked. The review command is Nova's file, copied unchanged |
 
-Size: `src/core` is about 3,300 lines and bundles to 46.0 kB (13.2 kB gzipped).
+Size: `src/core` is about 3,350 lines and bundles to 46.3 kB (13.3 kB gzipped).
 
 ### Try it
 
@@ -55,6 +55,8 @@ These fill gaps in the spec. Each is written into `docs/events.md` or `docs/v1-s
 | Three knobs | Three integer parameters, 0 to 100: `defence`, `speedOverValue`, `claimAppetite`. Characters are presets | The spec's own proposal. Levels, if wanted, are more presets |
 | AI and the one-tai minimum | The AI plans along routes that can actually be declared, and charges a penalty for a hand that can only hope for a bonus tile | Without this an AI happily builds hands it cannot win with |
 | AI randomness | None. The AI is a pure function of its view | Nothing to reproduce in a port beyond integer arithmetic |
+| Push or fold | A ready hand pushes through ordinary danger, but gets no discount against a seat whose threat has reached `threatStrong` (three melds down, or two and late, with tai on show). From a `defence` of about 90 it breaks the hand instead | Review round 1. A blanket rule (never discount a ready hand) cut Ah Ma's deal-ins further but cost her a quarter of her wins. The targeted rule keeps the spec's promise at a fraction of that cost |
+| Low `claimAppetite` | Near 0 a call must both make the hand ready and secure the tai; one of the two is not enough | Review round 1. The spec said "or"; the weights said "and". The spec was changed: "and" is the stricter, more concealed style the knob's low end is for |
 | Build in M1 | A library build of `src/core` | Proves core bundles alone; no app shell yet, so nothing visual |
 
 Schema changes to `docs/events.md` (it was a draft; it now matches the code):
@@ -74,7 +76,7 @@ Schema changes to `docs/events.md` (it was a draft; it now matches the code):
 | Plan | What happened |
 | --- | --- |
 | Three.js "fine to add now" (brief) | Not added. Nothing in M1 imports it. It arrives with M2 |
-| AI weights as first listed | Three were added while tuning: `dangerByShanten`, `riskByPassAge`, `riskOwnDiscardPercent`. Pure folding cost too much win rate for the deal-ins it saved; these make defence cheaper. All in config |
+| AI weights as first listed | Five were added while tuning: `dangerByShanten`, `riskByPassAge`, `riskOwnDiscardPercent`, and in review round 1 `threatStrong` and `strongThreatPercent`. Pure folding cost too much win rate for the deal-ins it saved; these make defence cheaper and aim it at real threats. All in config |
 | Scenario list | Two more than planned: `flower-and-animal-tai` and `human-seat-with-ai-opponents` |
 | Scripts | `test:coverage` and `@vitest/coverage-v8` were added to give a number for "full coverage" |
 | SOP files | `CLAUDE.md` says Nova adds the review command, PR template and CI. The M1 brief asked the builder to add them, so they are on this branch |
@@ -91,11 +93,11 @@ Run on kamino-dev, Node 24.22, pnpm 12.16.
 | Check | Result |
 | --- | --- |
 | `pnpm typecheck` | Pass. `src/core` alone with no DOM or Node types, then the whole repo |
-| `pnpm test` | **354 passed, 0 failed, 0 skipped**, 19 files, about 25 seconds |
-| `pnpm build` | Pass. `dist/heavenly-hand-core.js` 46.0 kB, 13.2 kB gzipped |
+| `pnpm test` | **369 passed, 0 failed, 0 skipped**, 19 files, about 45 seconds (the knob measurements are most of it) |
+| `pnpm build` | Pass. `dist/heavenly-hand-core.js` 46.3 kB, 13.3 kB gzipped |
 | `pnpm scenarios:record --check` | 20 scenarios up to date |
-| `pnpm test:coverage` (`src/core`) | 98.8% of lines (1206 of 1221), 95.5% of branches, 100% of functions (135 of 135). About three minutes with instrumentation, so it is a manual script, not part of CI |
-| CI on GitHub | **Not run yet.** The branch has not been pushed (the brief says not to). The workflow is untested until it is |
+| `pnpm test:coverage` (`src/core`) | 98.8% of lines (1210 of 1225), 95.7% of branches, 100% of functions (135 of 135). About five minutes with instrumentation, so it is a manual script, not part of CI |
+| CI on GitHub | **Not run yet.** The branch is pushed, but the workflow runs only on pull requests and on master, and no PR is open. It gets confirmed with `gh pr checks` once the PR opens, before the PR is called ready |
 
 ### Acceptance criteria, line by line
 
@@ -120,10 +122,10 @@ Run on kamino-dev, Node 24.22, pnpm 12.16.
 | Core emits the event stream in `events.md`, and that file matches the code | `tests/schema-doc.test.ts` (doc tables against `schema.ts`), `tests/soak.test.ts` "every emitted event matches the schema" |
 | Golden scenarios: self-drawn win, discard win, drawn hand, each claim type, a priority conflict, a bonus chain | `tests/scenarios.test.ts` over the 20 files in `tests/scenarios/` |
 | Four AIs play at least 1,000 seeded hands with no illegal intent, no stuck state, no crash | `tests/soak.test.ts`: 1,100 hands in full rounds, every stream passed through the replay checker, plus 200 hands with an outside seat |
-| The three knobs are in config and change behaviour measurably | `tests/ai-knobs.test.ts`, `tests/config.test.ts` |
+| The three knobs are in config and change behaviour measurably | `tests/ai-knobs.test.ts`, `tests/config.test.ts`. What each end of a knob does in a single position: `tests/ai.test.ts` "defence in a discard", "a low claim appetite" |
 | A hand can be played headless with a readable transcript | `pnpm play`; `tests/headless.test.ts` |
 | Tai table, rules numbers and AI profiles are config files | `config/`; `tests/config.test.ts`, and `tests/tai.test.ts` "follows the config" |
-| Typecheck, tests and build pass locally and in CI | Locally yes. CI not yet run (see above) |
+| Typecheck, tests and build pass locally and in CI | Locally yes. CI runs when the PR opens; to be confirmed with `gh pr checks` (see above) |
 | The AI sees only its seat's information (spec section 6) | `tests/ai.test.ts` "the AI sees only its own seat": the view and the AI's answer are unchanged when every hidden tile is reshuffled |
 
 ### The replay checker
@@ -136,22 +138,24 @@ One probe seat against three `balanced` seats, 3,000 seeded hands per row (`pnpm
 
 | Knob on the probe seat | 0 | 50 | 100 |
 | --- | --- | --- | --- |
-| `defence`: deal-in rate | 19.2% | 14.8% | 14.2% |
-| `defence`: win rate | 25.7% | 22.5% | 20.7% |
-| `speedOverValue`: wins that are a flush or all pongs | 7.1% | 3.8% | 1.7% |
-| `speedOverValue`: average tai per win | 1.82 | 1.75 | 1.71 |
-| `speedOverValue`: win rate | 20.2% | 22.6% | 23.0% |
+| `defence`: deal-in rate | 18.2% | 14.8% | 14.2% |
+| `defence`: win rate | 25.8% | 22.8% | 20.2% |
+| `speedOverValue`: wins that are a flush or all pongs | 7.0% | 3.8% | 1.7% |
+| `speedOverValue`: average tai per win | 1.84 | 1.78 | 1.73 |
+| `speedOverValue`: win rate | 20.6% | 22.8% | 23.4% |
 | `claimAppetite`: claims per hand | 0.02 | 0.33 | 1.27 |
-| `claimAppetite`: win rate | 14.6% | 20.5% | 29.4% |
+| `claimAppetite`: win rate | 15.4% | 21.0% | 29.2% |
 
-The v1 table over 4,000 seeded hands (`pnpm ai:stats --hands 4000`). 12.8% of hands were drawn.
+The v1 table over 4,000 seeded hands (`pnpm ai:stats --hands 4000`). 14.3% of hands were drawn.
 
 | Seat | Profile | Win | Deal-in | Tai per win | Flush or all-pongs wins | Claims per hand | Score |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | `balanced` | 21.1% | 14.9% | 1.76 | 3.3% | 0.39 | -1112 |
-| 1 | `kai` | 31.2% | 14.8% | 1.77 | 3.4% | 1.26 | +4300 |
-| 2 | `ah-ma` | 12.7% | 14.4% | 1.71 | 2.8% | 0.03 | -5012 |
-| 3 | `pak-rahim` | 22.1% | 15.2% | 1.90 | 6.9% | 0.44 | +1824 |
+| 0 | `balanced` | 21.1% | 15.2% | 1.75 | 2.6% | 0.39 | -1100 |
+| 1 | `kai` | 30.4% | 14.7% | 1.76 | 3.3% | 1.24 | +4020 |
+| 2 | `ah-ma` | 12.2% | 12.6% | 1.69 | 2.0% | 0.03 | -4676 |
+| 3 | `pak-rahim` | 22.0% | 15.6% | 1.89 | 6.8% | 0.44 | +1756 |
+
+Before review round 1 the same table had Ah Ma at 12.7% wins and 14.4% deal-ins. A 12,000-hand run puts her at 12.1% and 12.6% now, against 14.6% to 15.3% deal-ins for the other three. Two runs of 4,000 hands can differ by about a point from sampling alone, so read these as "about two points fewer deal-ins for about half a point to a point of wins".
 
 An AI hand takes about 2 ms on kamino-dev.
 
@@ -163,36 +167,56 @@ Stated plainly, so the reviewer and Phil do not have to find them.
 
 **Not verified**
 
-1. **CI has not run.** The workflow file exists, but the branch is unpushed. In particular `pnpm/action-setup@v4` picking up pnpm 12 from `packageManager` is an assumption until it runs.
+1. **CI has not run.** The branch is pushed, but the workflow is triggered by pull requests and by master, and there is no PR yet. It must be seen green with `gh pr checks` after the PR opens and before the PR is called ready. In particular `pnpm/action-setup@v4` picking up pnpm 12 from `packageManager` is an assumption until it runs.
 2. **Not measured on a phone.** AI decisions are about 2 ms per whole hand on a server CPU. That leaves a wide margin, but it is not a phone measurement.
 
 **AI quality**
 
-3. **The characters are distinct but not balanced.** Kai (calls everything) wins most and scores best. Ah Ma (concealed, defensive) wins least and scores worst, and her deal-in rate is only slightly below the others', not "never". Under these rules a concealed hand is simply slower and nothing rewards it. This is a tuning pass in `config/ai.json`, or a rules-table question (for example a tai for a concealed hand), not a code change.
-4. **Defence is a heuristic.** Full defence cuts deal-ins by about a quarter and costs about a fifth of the seat's wins. It reads safe tiles, melds and visible tai. It does not count an opponent's likely waits from their discards.
+3. **The characters are distinct but not balanced.** Kai (calls everything) wins most and scores best. Ah Ma (concealed, defensive) deals in least, by about two points in fifteen, but also wins least and scores worst. That is short of the cast's "never deals in". Under these rules a concealed hand is simply slower and nothing rewards it. This is a tuning pass in `config/ai.json`, or a rules-table question (for example a tai for a concealed hand), not a code change.
+4. **Defence is a heuristic.** Full defence cuts deal-ins by about a fifth and costs about a fifth of the seat's wins. It reads safe tiles, melds and visible tai. It breaks a ready hand only against a strong, visible threat; it does not count an opponent's likely waits from their discards, so a quiet concealed hand can still catch it.
 5. **The AI never declines a win** and does not weigh how much a win is worth against waiting for more. `speedOverValue` shapes the hand it builds, not whether it takes a win it is offered.
 6. **The AI does not use the scores.** It plays every hand the same whether ahead or behind.
+7. **Pak Rahim's claim style cannot be set directly.** The cast has him pong and kong eagerly but seldom chow. One `claimAppetite` knob covers pongs and chows alike. He gets some of it indirectly: his low `speedOverValue` steers him to all pongs and flushes, where a chow costs more than it gains. A fourth knob, or separate appetites, would be the direct way, and that is a spec question ("three knobs").
 
 **Rules**
 
-7. **The tai table and payment scale are proposals**, as the spec says. Both are config.
-8. **Not in v1, by the spec:** instant payments (animal pairs, kongs), robbing a kong, special hands (Thirteen Wonders, the Heavenly and Earthly hands, seven pairs). `won.special` is always `null`.
-9. **No missed-win rule.** A seat that passes on a winning discard may win on the next one.
-10. **A round has no length limit.** East keeps the deal on every draw, so a table that never wins would never finish its round. Real tables play it that way; `maxHands` is there for tests and scenes.
+8. **The tai table and payment scale are proposals**, as the spec says. Both are config.
+9. **Not in v1, by the spec:** instant payments (animal pairs, kongs), robbing a kong, special hands (Thirteen Wonders, the Heavenly and Earthly hands, seven pairs). `won.special` is always `null`.
+10. **No missed-win rule.** A seat that passes on a winning discard may win on the next one.
+11. **A round has no length limit.** East keeps the deal on every draw, so a table that never wins would never finish its round. Real tables play it that way; `maxHands` is there for tests and scenes.
 
 **Engineering**
 
-11. **`state` is handed to the caller.** Core's contract is that a client only passes it back to `submit`. M2 should wrap it so the renderer is given a submit function and the seat-0 view and cannot reach the state at all.
-12. **An explicit `wall` covers hand 0 only.** Later hands in a scenario are shuffled from the seed.
-13. **`intentRequested(handEnd)` goes to one seat only**, the lowest-numbered non-AI seat. Enough for one human; multiplayer would need more.
-14. **The shanten tables are a module-level cache** (bounded at 60,000 entries per table, then cleared). It changes speed, never results; a test checks cold against warm.
-15. **The shuffle uses `next() mod (i + 1)`**, as `events.md` specified, which has a bias far too small to matter here (under one part in ten million).
-16. **No linter or formatter** is configured.
-17. **Uncovered lines** in `src/core` are almost all defensive `throw`s for states the engine should never reach.
+12. **`state` is handed to the caller.** Core's contract is that a client only passes it back to `submit`. M2 should wrap it so the renderer is given a submit function and the seat-0 view and cannot reach the state at all.
+13. **An explicit `wall` covers hand 0 only.** Later hands in a scenario are shuffled from the seed.
+14. **`intentRequested(handEnd)` goes to one seat only**, the lowest-numbered non-AI seat. Enough for one human; multiplayer would need more.
+15. **The shanten tables are a module-level cache** (bounded at 60,000 entries per table, then cleared). It changes speed, never results; a test checks cold against warm.
+16. **The shuffle uses `next() mod (i + 1)`**, as `events.md` specified, which has a bias far too small to matter here (under one part in ten million).
+17. **No linter or formatter** is configured.
+18. **Uncovered lines** in `src/core` are almost all defensive `throw`s for states the engine should never reach.
 
 ---
 
-## 6. For M2
+## 6. Review rounds
+
+### Round 1: 8/10
+
+The reviewer found no rules, determinism, hidden-information or portability bug. The score was held back by the AI matching its own documentation. What changed in answer:
+
+| # | Finding | What was done |
+| --- | --- | --- |
+| 1 | Full defence did not break a ready hand against a seat with melds down, as the spec said it would | Behaviour changed, not the spec's intent. Danger against a strong threat is no longer discounted for a ready hand (`threatStrong`, `strongThreatPercent`). The spec sentence now says exactly when: from a defence of about 90, against three melds down or two melds late. Tests in `tests/ai.test.ts` "defence in a discard" pin both sides: it breaks at 100, at 90 and as Ah Ma; it pushes at 50 and 0; and it pushes even at 100 against two melds or fewer |
+| 2 | The spec said a low `claimAppetite` calls when a tile makes the hand ready "or" secures tai; the code needs both | Spec changed to "and", with the sums spelled out. Tests in `tests/ai.test.ts` "a low claim appetite" pin each case and tie the wording to the weights |
+| 3 | CI unproven; docs said the branch was unpushed | This doc and the changelog now say what is true: pushed, no PR yet, CI to be confirmed with `gh pr checks` when the PR opens |
+| 4 | Two AI tests did not test what their names said | Rewritten. The chow test now has one best run, offered last, and asserts that exact option in both orders. The defence tests assert specific discards at specific settings, and compare danger values directly |
+| 5 | The CLI ignored unknown flags and printed stack traces for missing files | Unknown flags, non-numeric seeds and dealers, missing or malformed files now stop with a one-line message and exit code 2. Tested |
+| 6 | `events.md` said a rejection leaves state unchanged, but `seq` advances | `events.md` now says "apart from `seq`" |
+| 7 | A rejection with `seat: -1` appeared in no seat's view | `viewFor` keeps it in every view, so the sender always hears of it. Documented in `events.md`, tested |
+| 8 | Pak Rahim's "pongs eagerly, seldom chows" cannot be expressed with one claim knob | Listed as known gap 7 and as an open question in the spec |
+
+Side effects of item 1: the two AI-only golden scenarios were re-recorded (the AI now makes different discards in places), and the defence-size test in `tests/ai-knobs.test.ts` now uses 2,500 hands, because 1,000 were too few to measure a 20% effect reliably.
+
+## 7. For M2
 
 - The table model the renderer needs is the reducer in `tests/helpers/replay.ts` without the checks: it already turns a stream into hands, melds, discards and bonus tiles.
 - `suggestIntent(state, seat, profile)` is there for `window.__hh.step` and for the Playwright journey to play seat 0.

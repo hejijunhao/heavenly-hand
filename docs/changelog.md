@@ -14,7 +14,7 @@ One entry per pull request, newest first: what changed, where, how and why.
 - `config/`: `rules/sg-v1.json` (rules numbers, tai table, payment scale) and `ai.json` (weights and the `ah-ma`, `pak-rahim`, `kai` and `balanced` profiles), with `README.md` describing every field.
 - `src/data/catalog.ts`: loads `config/` for core.
 - `src/headless/` and `scripts/`: transcript, play loop, scenario runner, `pnpm play`, `pnpm ai:stats`, `pnpm scenarios:record`.
-- `tests/`: 354 Vitest tests in 19 files, and 20 golden scenarios in `tests/scenarios/`.
+- `tests/`: 369 Vitest tests in 19 files, and 20 golden scenarios in `tests/scenarios/`.
 - Scaffold and SOP: `package.json`, `tsconfig.json`, `tsconfig.core.json`, `vite.config.ts`, `.github/workflows/ci.yml`, `.github/pull_request_template.md`, `.claude/commands/review_completions.md`.
 - Docs: `docs/events.md` rewritten from draft to the implemented schema; `docs/v1-spec.md` sections 4, 5, 6 and 14 updated; `docs/completions/phase-1-core.md`; `README.md`.
 
@@ -31,4 +31,6 @@ One entry per pull request, newest first: what changed, where, how and why.
 
 **Decisions to confirm** (all in `docs/completions/phase-1-core.md`, section 2): the payment scale, the kong timing rule, what happens to a bonus tile at the end of the wall, and the reading of "three knobs" as three parameters.
 
-**Known gaps** (section 5 of the completion doc): CI has not run because the branch is not pushed yet; the three characters play differently but are not balanced against each other; AI defence is a heuristic.
+**Known gaps** (section 5 of the completion doc): CI runs on pull requests and on master, so it has not run yet; it is confirmed with `gh pr checks` once the PR opens. The three characters play differently, and Ah Ma deals in least, but they are not balanced against each other. AI defence is a heuristic. One claim knob cannot give Pak Rahim "pongs eagerly, seldom chows".
+
+**After review round 1** (8/10; section 6 of the completion doc): full defence now breaks a ready hand rather than throw a live tile at a seat showing a strong threat, as the spec promised (`threatStrong` and `strongThreatPercent` in `config/ai.json`, `src/core/ai/evaluate.ts`). The spec's wording for a low `claimAppetite` was corrected to match the code. `viewFor` keeps a rejection that names no real seat in every view. `pnpm play` refuses unknown flags and reports missing files plainly. `docs/events.md` says a rejection advances `seq`. Two AI tests were rewritten to assert what their names say, and tests were added for each of these.
