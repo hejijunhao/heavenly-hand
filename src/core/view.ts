@@ -28,6 +28,8 @@ function hiddenMeld(meld: Meld): Meld {
  *   `handEnded` shows it.
  * - `intentRequested` and `intentRejected` for other seats are left out: the
  *   options would give the hand away. `seq` therefore has gaps in a view.
+ *   A rejection with `seat: -1` (the intent named no real seat) is kept for
+ *   every seat, so the sender always gets an answer.
  * - Everything else is public and is returned as it is.
  *
  * Unchanged events are returned by reference, not copied.
@@ -74,8 +76,12 @@ export function viewFor(events: GameEvent[], seat: number): GameEvent[] {
         }
         break;
       case "intentRequested":
-      case "intentRejected":
         if (event.seat === seat) out.push(event);
+        break;
+      case "intentRejected":
+        // A rejection that names no real seat (-1) is kept in every view:
+        // whoever sent it must hear about it, and it shows nothing hidden.
+        if (event.seat === seat || event.seat < 0) out.push(event);
         break;
       default:
         out.push(event);

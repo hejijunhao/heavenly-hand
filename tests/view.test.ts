@@ -124,6 +124,17 @@ describe("viewFor", () => {
     }
   });
 
+  it("keeps a rejection that names no real seat in every view, so the sender always hears of it", () => {
+    const d = game();
+    send(d, { type: "discard", seat: 9, tileId: 0 });
+    const rejected = all(d.events, "intentRejected");
+    expect(rejected.length).toBe(1);
+    expect(rejected[0]).toMatchObject({ seat: -1, reason: "notYourTurn" });
+    for (let seat = 0; seat < 4; seat++) {
+      expect(all(viewFor(d.events, seat), "intentRejected")).toEqual(rejected);
+    }
+  });
+
   it("does not change the full stream or its events", () => {
     const d = game();
     const before = JSON.stringify(d.events);

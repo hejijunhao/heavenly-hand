@@ -172,4 +172,34 @@ describe("command line", () => {
     expect(cli(["--help"]).stdout).toContain("Usage: pnpm play");
     expect(cli(["--seat0", "ai:nobody"]).status).toBe(2);
   });
+
+  it("refuses a flag it does not know instead of ignoring it", () => {
+    // `--sed 7` must not quietly play seed 1.
+    const typo = cli(["--sed", "7"]);
+    expect(typo.status).toBe(2);
+    expect(typo.stdout).toBe("");
+    expect(typo.stderr).toContain("Unknown option: --sed");
+    expect(cli(["--seed", "seven"]).stderr).toContain("--seed must be a whole number from 0 to 4294967295");
+    expect(cli(["--seed", "1.5"]).status).toBe(2);
+    expect(cli(["--dealer", "4"]).stderr).toContain("--dealer must be a whole number from 0 to 3");
+    expect(cli(["--seed"]).stderr).toContain("Missing value for --seed");
+  });
+
+  it("says plainly when a file is missing or is not JSON, with no stack trace", () => {
+    const missingScenario = cli(["--scenario", "tests/scenarios/no-such-file.json"]);
+    expect(missingScenario.status).toBe(2);
+    expect(missingScenario.stderr).toContain("Cannot read scenario file: tests/scenarios/no-such-file.json");
+    expect(missingScenario.stderr).not.toMatch(/\n\s+at /);
+    const missingScript = cli(["--seat0", "script:no-such-intents.json"]);
+    expect(missingScript.status).toBe(2);
+    expect(missingScript.stderr).toContain("Cannot read intents file: no-such-intents.json");
+    expect(missingScript.stderr).not.toMatch(/\n\s+at /);
+    const notJson = cli(["--scenario", "README.md"]);
+    expect(notJson.status).toBe(2);
+    expect(notJson.stderr).toContain("Not valid JSON (scenario file): README.md");
+    const notScenario = cli(["--scenario", "package.json"]);
+    expect(notScenario.status).toBe(2);
+    expect(notScenario.stderr).toContain("Scenario could not be run");
+    expect(notScenario.stderr).not.toMatch(/\n\s+at /);
+  });
 });

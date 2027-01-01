@@ -36,13 +36,18 @@ function fail(message: string): never {
   process.exit(2);
 }
 
+const VALUE_FLAGS = ["seed", "mode", "seat0", "opponents", "dealer", "view", "scenario"];
+const SWITCH_FLAGS = ["json", "help"];
+
 function parseArgs(argv: string[]): Map<string, string> {
   const args = new Map<string, string>();
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (!arg.startsWith("--")) fail("Unexpected argument: " + arg);
     const key = arg.slice(2);
-    if (key === "json" || key === "help") {
+    // A mistyped flag must not be ignored: `--sed 7` would quietly play seed 1.
+    if (!VALUE_FLAGS.includes(key) && !SWITCH_FLAGS.includes(key)) fail("Unknown option: " + arg);
+    if (SWITCH_FLAGS.includes(key)) {
       args.set(key, "true");
     } else {
       if (i + 1 >= argv.length) fail("Missing value for --" + key);
@@ -50,6 +55,32 @@ function parseArgs(argv: string[]): Map<string, string> {
     }
   }
   return args;
+}
+
+/** Reads and parses a JSON file, or stops with a plain message. */
+function readJson(path: string, what: string): unknown {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    fail("Cannot read " + what + ": " + path);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    fail("Not valid JSON (" + what + "): " + path);
+  }
+}
+
+/** A flag that must be a whole number in a range. */
+function intArg(args: Map<string, string>, key: string, fallback: number, min: number, max: number): number {
+  const raw = args.get(key);
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (raw.trim() === "" || !Number.isInteger(value) || value < min || value > max) {
+    fail("--" + key + " must be a whole number from " + min + " to " + max);
+  }
+  return value;
 }
 
 function main(): void {
@@ -63,13 +94,17 @@ function main(): void {
 
   const scenarioPath = args.get("scenario");
   if (scenarioPath !== undefined) {
-    const scenario = JSON.parse(readFileSync(scenarioPath, "utf8")) as Scenario;
-    events = runScenario(scenario, catalog).events;
+    const scenario = readJson(scenarioPath, "scenario file") as Scenario;
+    try {
+      events = runScenario(scenario, catalog).events;
+    } catch (error) {
+      fail("Scenario could not be run: " + (error instanceof Error ? error.message : String(error)));
+    }
   } else {
-    const seed = Number(args.get("seed") ?? "1");
+    const seed = intArg(args, "seed", 1, 0, 4294967295);
     const mode = args.get("mode") ?? "hand";
     if (mode !== "hand" && mode !== "round") fail("--mode must be hand or round");
-    const dealer = Number(args.get("dealer") ?? "0");
+    const dealer = intArg(args, "dealer", 0, 0, 3);
     const opponents = (args.get("opponents") ?? DEFAULT_OPPONENTS.join(",")).split(",");
     if (opponents.length !== 3) fail("--opponents needs three profile ids");
 
@@ -87,7 +122,8 @@ function main(): void {
       seat0Config = { controller: "scripted", profile: null };
       policy = tsumogiri;
     } else if (seat0.startsWith("script:")) {
-      const intents = JSON.parse(readFileSync(seat0.slice(7), "utf8")) as Intent[];
+      const intents = readJson(seat0.slice(7), "intents file") as Intent[];
+      if (!Array.isArray(intents)) fail("The intents file must hold a JSON array of intents: " + seat0.slice(7));
       seat0Config = { controller: "scripted", profile: null };
       policy = scriptPolicy(intents);
     } else {
