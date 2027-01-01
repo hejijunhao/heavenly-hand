@@ -303,6 +303,8 @@ export interface AiWeights {
   ukeireCap: number;
   dangerScale: number;
   dangerByShanten: number[];
+  threatStrong: number;
+  strongThreatPercent: number;
   threatByMelds: number[];
   threatPerDiscard: number;
   threatDiscardCap: number;

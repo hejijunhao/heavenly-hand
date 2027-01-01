@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAiView } from "../src/core/ai/aiview";
 import type { AiView } from "../src/core/ai/aiview";
 import { chooseClaimIntent, chooseTurnIntent } from "../src/core/ai/decide";
-import { evaluateHand, makeContext, readTable, unseenCounts, ROUTE_ALL_PONGS, ROUTE_HALF_FLUSH, ROUTE_HONOUR_PONG, ROUTE_STANDARD } from "../src/core/ai/evaluate";
+import { discardDanger, evaluateHand, makeContext, readTable, unseenCounts, ROUTE_ALL_PONGS, ROUTE_HALF_FLUSH, ROUTE_HONOUR_PONG, ROUTE_STANDARD } from "../src/core/ai/evaluate";
 import { createGame, pendingOptions, pendingSeats, submit, suggestIntent } from "../src/core/engine";
 import { rngCreate, rngNext } from "../src/core/rng";
 import { emptyCounts, kindFromCode } from "../src/core/tiles";
@@ -215,17 +215,22 @@ describe("the AI's claims", () => {
   });
 
   it("chows to get ready when it is keen, and picks the run that helps most", () => {
-    // Holding C2 C3 and C5 C6: a C4 can complete either run; both leave it ready.
-    const v = view({ hand: "C2 C3 C5 C6 D4 D5 D6 B7 B8 B9 HN HN D9", bonus: [["AC"], [], [], []], history: [{ seat: 3, kind: "C4" }] });
+    // Holding C1 C2 C3 C5 C6: a C4 can go into C2 C3 C4, C3 C4 C5 or C4 C5 C6.
+    // Only the last keeps C1 C2 C3 whole and leaves the hand ready; the other
+    // two break that set and leave it one away. The best run is offered last,
+    // so "take the first chow" would get this wrong.
+    const v = view({ hand: "C1 C2 C3 C5 C6 D4 D5 D6 B7 B8 HN HN D9", bonus: [["AC"], [], [], []], history: [{ seat: 3, kind: "C4" }] });
+    expect(v.handKinds.slice(0, 5)).toEqual([k("C1"), k("C2"), k("C3"), k("C5"), k("C6")]);
     const options: Intent[] = [
-      { type: "chow", seat: 0, tileIds: [0, 1] },
       { type: "chow", seat: 0, tileIds: [1, 2] },
       { type: "chow", seat: 0, tileIds: [2, 3] },
+      { type: "chow", seat: 0, tileIds: [3, 4] },
       { type: "pass", seat: 0 },
     ];
-    const choice = chooseClaimIntent(v, k("C4"), options, profile({ claimAppetite: 100 }), weights, rules);
-    expect(choice.type).toBe("chow");
-    expect(options).toContainEqual(choice);
+    expect(chooseClaimIntent(v, k("C4"), options, profile({ claimAppetite: 100 }), weights, rules)).toEqual(options[2]);
+    // Offered in the other order, it still takes C5 C6.
+    const reversed = [options[2], options[1], options[0], options[3]];
+    expect(chooseClaimIntent(v, k("C4"), reversed, profile({ claimAppetite: 100 }), weights, rules)).toEqual(options[2]);
   });
 
   it("takes an exposed kong only when the hand is no worse for it", () => {
@@ -237,6 +242,61 @@ describe("the AI's claims", () => {
     const free = view({ hand: "HZ HZ HZ C1 C2 C3 D4 D5 D6 B7 B8 HN HN", history: [{ seat: 3, kind: "HZ" }] });
     expect(chooseClaimIntent(free, k("HZ"), kongOptions, profile({ claimAppetite: 100 }), weights, rules).type).toBe("kong");
     expect(chooseClaimIntent(free, k("HZ"), kongOptions, profile({ claimAppetite: 0 }), weights, rules).type).toBe("pass");
+  });
+});
+
+describe("a low claim appetite", () => {
+  // The wall is spent, so the hand is as late as it gets (urgency for
+  // lateness is at its full 40). Each call below lowers the hand's cost by a
+  // full step, so only appetite and urgency decide.
+  const pong: Intent[] = [
+    { type: "pong", seat: 0 },
+    { type: "pass", seat: 0 },
+  ];
+  const call = (v: AiView, tile: string, appetite: number): string =>
+    chooseClaimIntent(v, k(tile), pong, profile({ claimAppetite: appetite }), weights, rules).type;
+
+  // Makes the hand ready, but tai was already certain (an animal): "ready" only.
+  const readyOnly = (): AiView =>
+    view({ hand: "C1 C2 C3 D4 D5 D6 B7 B8 C5 C5 HN HN D9", wallLeft: 0, bonus: [["AC"], [], [], []], history: [{ seat: 3, kind: "C5" }] });
+  // Secures the one tai (a dragon pong) but leaves the hand two away: "secures" only.
+  const securesOnly = (): AiView => view({ hand: "C1 C2 C3 D4 D5 B7 B9 C7 C9 HZ HZ D1 HN", wallLeft: 0, history: [{ seat: 3, kind: "HZ" }] });
+  // A dragon pong that both secures the tai and makes the hand ready.
+  const both = (): AiView => view({ hand: "C1 C2 C3 D4 D5 D6 B7 B8 B9 C7 C8 HZ HZ", wallLeft: 0, history: [{ seat: 3, kind: "HZ" }] });
+
+  it("passes on a call that only makes the hand ready, however late", () => {
+    expect(call(readyOnly(), "C5", 0)).toBe("pass");
+    expect(call(readyOnly(), "C5", 15)).toBe("pass");
+  });
+
+  it("passes on a call that only secures the tai, however late", () => {
+    expect(call(securesOnly(), "HZ", 0)).toBe("pass");
+    expect(call(securesOnly(), "HZ", 15)).toBe("pass");
+  });
+
+  it("takes a late call that does both", () => {
+    expect(call(both(), "HZ", 0)).toBe("pong");
+    expect(call(both(), "HZ", 15)).toBe("pong");
+  });
+
+  it("passes on that same call early in the hand when the appetite is zero", () => {
+    const early = { ...both(), wallLeft: 81 };
+    expect(call(early, "HZ", 0)).toBe("pass");
+    // Ah Ma's appetite is enough once a little of the wall has gone.
+    expect(call({ ...both(), wallLeft: 40 }, "HZ", 15)).toBe("pong");
+  });
+
+  it("is what separates the shy from the keen: a high appetite takes each of them, early", () => {
+    expect(call({ ...readyOnly(), wallLeft: 81 }, "C5", 100)).toBe("pong");
+    expect(call({ ...securesOnly(), wallLeft: 81 }, "HZ", 100)).toBe("pong");
+    expect(call({ ...both(), wallLeft: 81 }, "HZ", 100)).toBe("pong");
+  });
+
+  it("follows the weights it is documented by", () => {
+    // The sentences above hold because of these sums. If the weights change, revisit the spec.
+    expect(weights.urgencyLate + weights.urgencyTenpai).toBeLessThan(weights.claimThreshold - 15);
+    expect(weights.urgencyLate + weights.urgencySecuresTai).toBeLessThan(weights.claimThreshold - 15);
+    expect(weights.urgencyLate + weights.urgencyTenpai + weights.urgencySecuresTai).toBeGreaterThanOrEqual(weights.claimThreshold);
   });
 });
 
@@ -300,38 +360,104 @@ describe("reading the table", () => {
 });
 
 describe("defence in a discard", () => {
-  // Seat 1 has three melds down. The hand can throw HN (just discarded by
-  // seat 1, so certainly safe against it) or a live middle tile.
-  const threatened = (): AiView =>
+  // The hand is ready if it throws the D5: three sets, a pair of North and
+  // C5 C6 waiting on C4 or C7. The D5 is a live middle tile. The C6 is
+  // certainly safe against seat 1, who has just thrown one, but throwing it
+  // breaks the ready hand.
+  const MELDS: AiView["melds"][number] = [
+    { type: "pong", kind: k("HZ"), concealed: false },
+    { type: "pong", kind: k("B2"), concealed: false },
+    { type: "chow", kind: k("D1"), concealed: false },
+  ];
+  const facing = (meldsDown: number): AiView =>
     view({
-      hand: "C1 C2 C3 D4 D5 D6 B7 B8 B9 HE HE HN C5 D9",
+      hand: "C1 C2 C3 B7 B8 B9 D7 D8 D9 HN HN C5 C6 D5",
       bonus: [["AC"], ["AM"], [], []],
-      melds: [
-        [],
-        [
-          { type: "pong", kind: k("HZ"), concealed: false },
-          { type: "chow", kind: k("C6"), concealed: false },
-          { type: "pong", kind: k("B2"), concealed: false },
-        ],
-        [],
-        [],
-      ],
+      melds: [[], MELDS.slice(0, meldsDown), [], []],
       history: [
+        { seat: 1, kind: "HS" },
         { seat: 2, kind: "C9" },
         { seat: 3, kind: "C9" },
         { seat: 0, kind: "B1" },
-        { seat: 1, kind: "HN" },
+        { seat: 1, kind: "HS" },
+        { seat: 2, kind: "HW" },
+        { seat: 3, kind: "HW" },
+        { seat: 0, kind: "B1" },
+        { seat: 1, kind: "C6" },
+        { seat: 2, kind: "HE" },
+        { seat: 3, kind: "HE" },
       ],
     });
 
-  it("throws the safe tile when it cares about danger", () => {
-    expect(discardOf(threatened(), profile({ defence: 100 }))).toBe("HN");
+  it("reads three melds down as a strong threat, and fewer as an ordinary one", () => {
+    expect(readTable(facing(3), weights, rules).threat[1]).toBeGreaterThanOrEqual(weights.threatStrong);
+    expect(readTable(facing(2), weights, rules).threat[1]).toBeLessThan(weights.threatStrong);
+    expect(readTable(facing(0), weights, rules).threat[1]).toBeLessThan(weights.threatStrong);
+    // The C6 cannot be won on by seat 1; the D5 can.
+    expect(readTable(facing(3), weights, rules).riskPercent[1][k("C6")]).toBe(0);
+    expect(readTable(facing(3), weights, rules).riskPercent[1][k("D5")]).toBe(100);
   });
 
-  it("scores the dangerous tile lower the more it cares", () => {
-    // With no defence the three loose tiles are judged on shape alone.
-    const careless = discardOf(threatened(), profile({ defence: 0 }));
-    expect(["HN", "C5", "D9"]).toContain(careless);
+  it("at full defence breaks a ready hand rather than throw a live tile at a seat with three melds down", () => {
+    expect(discardOf(facing(3), profile({ defence: 100 }))).toBe("C6");
+  });
+
+  it("does the same at Ah Ma's defence", () => {
+    const ahMa = catalog.ai.profiles.find((p) => p.id === "ah-ma")!;
+    expect(discardOf(facing(3), ahMa)).toBe("C6");
+    expect(discardOf(facing(3), profile({ defence: 90 }))).toBe("C6");
+  });
+
+  it("at middling or no defence keeps the ready hand and throws the live tile", () => {
+    expect(discardOf(facing(3), profile({ defence: 50 }))).toBe("D5");
+    expect(discardOf(facing(3), profile({ defence: 0 }))).toBe("D5");
+  });
+
+  it("pushes a ready hand through ordinary danger even at full defence", () => {
+    // The same position against a seat with two melds, one meld or none.
+    for (const meldsDown of [2, 1, 0]) {
+      expect(discardOf(facing(meldsDown), profile({ defence: 100 })), meldsDown + " melds").toBe("D5");
+    }
+  });
+
+  it("counts a discard as more dangerous the stronger the threat, and as nothing when it is safe", () => {
+    const danger = (v: AiView, tile: string, pushPercent: number): number =>
+      discardDanger(k(tile), v, readTable(v, weights, rules), unseenCounts(v), weights, pushPercent);
+    const ready = weights.dangerByShanten[0];
+    // More melds down, more danger in the same tile.
+    expect(danger(facing(3), "D5", ready)).toBeGreaterThan(danger(facing(2), "D5", ready));
+    expect(danger(facing(2), "D5", ready)).toBeGreaterThan(danger(facing(0), "D5", ready));
+    // Against the strong threat being ready earns almost no discount (only
+    // the two quiet seats' share shrinks). Against an ordinary threat it
+    // more than halves the danger.
+    expect(danger(facing(3), "D5", ready) * 10).toBeGreaterThanOrEqual(danger(facing(3), "D5", 100) * 9);
+    expect(danger(facing(2), "D5", ready) * 2).toBeLessThan(danger(facing(2), "D5", 100));
+    // The tile seat 1 has just thrown carries next to no danger; the live one carries a lot.
+    expect(danger(facing(3), "C6", ready)).toBeLessThan(5);
+    expect(danger(facing(3), "D5", ready)).toBeGreaterThan(60);
+  });
+
+  it("chooses by shape with no defence and by safety with full defence", () => {
+    // A pair and twelve unconnected tiles, so throwing any loose tile leaves
+    // the hand as far from ready as before and only shape and danger
+    // separate them. Seat 1
+    // (three melds down) has just thrown a B5, so the B5 is certainly safe;
+    // it is also the most useful tile to keep.
+    const loose = view({
+      hand: "C1 C9 D5 D9 B1 B5 HE HS HW HN HF HB C5 C5",
+      bonus: [["AC"], ["AM"], [], []],
+      melds: [[], MELDS, [], []],
+      history: [
+        { seat: 2, kind: "B9" },
+        { seat: 3, kind: "B9" },
+        { seat: 0, kind: "D8" },
+        { seat: 1, kind: "B5" },
+      ],
+    });
+    // Careless: a wind that scores nothing for it goes first, live or not.
+    expect(discardOf(loose, profile({ defence: 0 }))).toBe("HS");
+    // Careful: the one tile that cannot be won on.
+    expect(discardOf(loose, profile({ defence: 100 }))).toBe("B5");
   });
 });
 

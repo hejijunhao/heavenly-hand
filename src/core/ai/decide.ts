@@ -124,10 +124,11 @@ export function chooseTurnIntent(
       score += (live > weights.ukeireCap ? weights.ukeireCap : live) * weights.ukeirePerTile;
     }
     // Danger counts for more the further the hand is from ready: a hand
-    // that is far away has little to lose by folding.
+    // that is far away has little to lose by folding. (A strong threat is
+    // never discounted: see discardDanger.)
     let far = evaluation.shanten < 0 ? 0 : evaluation.shanten;
     if (far >= weights.dangerByShanten.length) far = weights.dangerByShanten.length - 1;
-    const danger = idiv(discardDanger(k, view, read, ctx.unseen, weights) * weights.dangerByShanten[far], 100);
+    const danger = discardDanger(k, view, read, ctx.unseen, weights, weights.dangerByShanten[far]);
     score -= idiv(danger * profile.defence, weights.dangerScale);
     score -= keepValue(k, ctx);
     if (bestKind < 0 || score > bestScore) {

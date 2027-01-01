@@ -46,7 +46,9 @@ Tuning shared by every profile. Costs are in points where `shantenCost` is one s
 | `ukeirePerTile` | Worth of each unseen tile that would improve the hand |
 | `ukeireCap` | Ceiling on the tiles counted |
 | `dangerScale` | Danger is multiplied by `defence` and divided by this. Smaller means every profile defends harder |
-| `dangerByShanten` | Percent of danger that counts when the hand would be 0, 1, 2, 3 or more away from ready: a far hand has little to lose by folding |
+| `dangerByShanten` | Percent of danger that counts when the hand would be 0, 1, 2, 3 or more away from ready: a far hand has little to lose by folding, a ready hand may push |
+| `threatStrong` | A seat whose threat reaches this is a strong threat: with the other weights as shipped, three melds down, or two melds and thirteen discards, with tai on show |
+| `strongThreatPercent` | Against a strong threat at least this percent of the danger counts, however close to ready the hand is. This is what makes a high `defence` break a ready hand |
 | `threatByMelds` | A seat's base threat (0 to 100) by the number of melds it has down, 0 to 4 |
 | `threatPerDiscard`, `threatDiscardCap` | Threat added per discard the seat has made, and the most that can add |
 | `threatNoTaiPercent` | Percent of threat kept for a seat that shows no tai and no flush |

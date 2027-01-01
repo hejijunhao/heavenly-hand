@@ -75,6 +75,8 @@ function weightScalars(w: AiWeights): NamedValue[] {
     { name: "ukeirePerTile", value: w.ukeirePerTile },
     { name: "ukeireCap", value: w.ukeireCap },
     { name: "dangerScale", value: w.dangerScale },
+    { name: "threatStrong", value: w.threatStrong },
+    { name: "strongThreatPercent", value: w.strongThreatPercent },
     { name: "threatPerDiscard", value: w.threatPerDiscard },
     { name: "threatDiscardCap", value: w.threatDiscardCap },
     { name: "threatNoTaiPercent", value: w.threatNoTaiPercent },

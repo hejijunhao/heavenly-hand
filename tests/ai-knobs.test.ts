@@ -11,15 +11,15 @@ describe("the three knobs change behaviour measurably", () => {
   const HANDS = 1000;
   const cache = new Map<string, SeatStats>();
 
-  function probe(knobs: Partial<AiProfile>): SeatStats {
+  function probe(knobs: Partial<AiProfile>, hands: number = HANDS): SeatStats {
     const profile: AiProfile = { id: "probe", name: "Probe", defence: 50, speedOverValue: 60, claimAppetite: 60, ...knobs };
-    const key = JSON.stringify(profile);
+    const key = JSON.stringify(profile) + hands;
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
     const swept = defaultCatalog();
     swept.ai.profiles.push(profile);
-    const stats = runHands(swept, ["probe", "balanced", "balanced", "balanced"], HANDS, 1);
-    expect(stats.hands).toBe(HANDS);
+    const stats = runHands(swept, ["probe", "balanced", "balanced", "balanced"], hands, 1);
+    expect(stats.hands).toBe(hands);
     cache.set(key, stats.seats[0]);
     return stats.seats[0];
   }
@@ -30,8 +30,17 @@ describe("the three knobs change behaviour measurably", () => {
     const high = probe({ defence: 100 });
     expect(low.dealIns).toBeGreaterThan(mid.dealIns);
     expect(mid.dealIns).toBeGreaterThanOrEqual(high.dealIns);
-    // At least a fifth fewer deal-ins from no defence to full defence.
-    expect(high.dealIns * 5).toBeLessThan(low.dealIns * 4);
+  });
+
+  it("defence: full defence deals in at least 15% less often than none, over 2,500 hands", () => {
+    // The size of the effect needs a bigger sample than its direction does:
+    // over 1,000 hands the two counts are each only good to about 12.
+    // (`pnpm ai:stats --knobs` puts it at 18.2% against 14.2% over 3,000.)
+    const low = probe({ defence: 0 }, 2500);
+    const high = probe({ defence: 100 }, 2500);
+    expect(high.dealIns * 100).toBeLessThan(low.dealIns * 85);
+    // Defence is not free: it costs wins.
+    expect(high.wins).toBeLessThan(low.wins);
   });
 
   it("speedOverValue: low speed wins more flushes and all-pongs hands, for more tai", () => {
@@ -55,7 +64,7 @@ describe("the three knobs change behaviour measurably", () => {
   });
 
   it("the three characters play differently from each other", () => {
-    const stats = runHands(defaultCatalog(), ["balanced", "kai", "ah-ma", "pak-rahim"], HANDS, 1);
+    const stats = runHands(defaultCatalog(), ["balanced", "kai", "ah-ma", "pak-rahim"], 2500, 1);
     const kai = stats.seats[1];
     const ahMa = stats.seats[2];
     const rahim = stats.seats[3];
@@ -68,5 +77,8 @@ describe("the three knobs change behaviour measurably", () => {
     // Kai wins most often.
     expect(kai.wins).toBeGreaterThan(rahim.wins);
     expect(kai.wins).toBeGreaterThan(ahMa.wins);
+    // Ah Ma, the defender, deals in least of the three, by at least a tenth.
+    expect(ahMa.dealIns * 10).toBeLessThan(kai.dealIns * 9);
+    expect(ahMa.dealIns * 10).toBeLessThan(rahim.dealIns * 9);
   });
 });

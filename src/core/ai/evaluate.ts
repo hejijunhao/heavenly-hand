@@ -383,8 +383,24 @@ export function readTable(view: AiView, weights: AiWeights, rules: RulesConfig):
   return read;
 }
 
-/** How risky it is to discard a kind, summed over the other seats. 0 is safe. */
-export function discardDanger(kind: number, view: AiView, read: TableRead, unseen: number[], weights: AiWeights): number {
+/**
+ * How risky it is to discard a kind, summed over the other seats. 0 is safe.
+ *
+ * `pushPercent` is how much of the danger counts for a hand this close to
+ * ready (`dangerByShanten`): a ready hand may push through ordinary danger.
+ * It does not get that discount against a seat whose threat has reached
+ * `threatStrong`, where at least `strongThreatPercent` of the danger counts
+ * however good the hand is. That is what lets a defensive player break a
+ * ready hand rather than feed a seat with melds down.
+ */
+export function discardDanger(
+  kind: number,
+  view: AiView,
+  read: TableRead,
+  unseen: number[],
+  weights: AiWeights,
+  pushPercent: number,
+): number {
   let danger = 0;
   for (let seat = 0; seat < 4; seat++) {
     if (seat === view.seat || read.riskPercent[seat][kind] === 0) continue;
@@ -405,7 +421,9 @@ export function discardDanger(kind: number, view: AiView, read: TableRead, unsee
       if (isValue && left >= 2) risk += weights.riskValueHonourBonus;
     }
     risk = idiv(risk * read.riskPercent[seat][kind], 100);
-    danger += idiv(read.threat[seat] * risk, 100);
+    let counted = pushPercent;
+    if (read.threat[seat] >= weights.threatStrong && counted < weights.strongThreatPercent) counted = weights.strongThreatPercent;
+    danger += idiv(idiv(read.threat[seat] * risk, 100) * counted, 100);
   }
   return danger;
 }
