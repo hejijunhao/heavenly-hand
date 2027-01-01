@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createGame } from "../src/core/engine";
 import { EVENT_FIELDS } from "../src/core/schema";
@@ -64,9 +66,23 @@ describe("transcript", () => {
     expect(seat2).toMatch(/S2 draws [A-Z][A-Z0-9] \(front, turn\)/);
   });
 
+  it("shows a request's options by tile face, with the discards gathered", () => {
+    const d = start({
+      wall: { hands: [JUNK[0], "C1 C2 C4 C5 D2 D5 D8 B2 B5 B8 HE HS HW", "C3 C3 C9 D3 D6 D9 B3 B6 B9 HE HS HW HN", JUNK[3]], front: "C3" },
+    });
+    send(d, d.events.flatMap((e) => (e.type === "intentRequested" ? e.options : [])).find((o) => o.type === "discard" && o.tileId === 52)!);
+    const text = formatTranscript(d.events);
+    expect(text).toContain("S0 to answer (turn): discard one of C1 C3 C4 C7 D1 D4 D7 B1 B4 B7 HE HS HW HN");
+    expect(text).toContain("S1 to answer (claim) on C3: chow with C1 C2 | chow with C2 C4 | chow with C4 C5 | pass");
+    expect(text).toContain("S2 to answer (claim) on C3: pong | pass");
+  });
+
   it("names every kind of intent", () => {
     expect(formatIntent({ type: "discard", seat: 0, tileId: 12 })).toBe("discard #12");
     expect(formatIntent({ type: "chow", seat: 0, tileIds: [3, 9] })).toBe("chow with #3 #9");
+    const known = new Map([[3, "C2"], [9, "C4"], [12, "HN"]]);
+    expect(formatIntent({ type: "discard", seat: 0, tileId: 12 }, known)).toBe("discard HN");
+    expect(formatIntent({ type: "chow", seat: 0, tileIds: [3, 9] }, known)).toBe("chow with C2 C4");
     expect(formatIntent({ type: "kong", seat: 0, kongType: "added", kind: "HZ" })).toBe("kong HZ (added)");
     for (const type of ["pong", "win", "pass", "nextHand"] as const) expect(formatIntent({ type: type, seat: 0 })).toBe(type);
   });
@@ -122,6 +138,23 @@ describe("command line", () => {
     // It is seat 0's view: someone else's draw is hidden.
     expect(events.some((e) => e.type === "drew" && e.seat === 1 && e.tile.kind === null)).toBe(true);
     expect(events.some((e) => e.type === "intentRequested" && e.seat === 0)).toBe(true);
+  });
+
+  it("plays seat 0 from a file of intents", () => {
+    // Record what the tsumogiri seat did, then feed it back as a script.
+    const seats: SeatConfig[] = [{ controller: "scripted" }, { controller: "ai", profile: "kai" }, { controller: "ai", profile: "ah-ma" }, { controller: "ai", profile: "pak-rahim" }];
+    const played = playGame({ rules: "sg-v1", seed: 19, seats: seats, firstDealer: 0, maxHands: 1 }, catalog, [tsumogiri, null, null, null]);
+    const dir = mkdtempSync(join(tmpdir(), "hh-script-"));
+    const file = join(dir, "intents.json");
+    writeFileSync(file, JSON.stringify(played.intents));
+    try {
+      const scripted = cli(["--seed", "19", "--seat0", "script:" + file]);
+      expect(scripted.status).toBe(0);
+      expect(scripted.stdout).toBe(formatTranscript(played.events) + "\n");
+      expect(scripted.stdout).toBe(cli(["--seed", "19", "--seat0", "tsumogiri"]).stdout);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
   it("runs a scenario file", () => {

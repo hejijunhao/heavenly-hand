@@ -17,12 +17,21 @@ function meld(m: Meld): string {
   return m.type + "[" + body + "]" + (how === "" ? "" : " " + how);
 }
 
-export function formatIntent(intent: Intent): string {
+/** Kind code by tile id, learned from the events of the current hand. */
+export type KnownTiles = Map<number, string>;
+
+function face(id: number, known: KnownTiles | undefined): string {
+  const kind = known === undefined ? undefined : known.get(id);
+  return kind === undefined ? "#" + id : kind;
+}
+
+/** One intent in words. With `known`, tiles are named by their face instead of their id. */
+export function formatIntent(intent: Intent, known?: KnownTiles): string {
   switch (intent.type) {
     case "discard":
-      return "discard #" + intent.tileId;
+      return "discard " + face(intent.tileId, known);
     case "chow":
-      return "chow with #" + intent.tileIds[0] + " #" + intent.tileIds[1];
+      return "chow with " + face(intent.tileIds[0], known) + " " + face(intent.tileIds[1], known);
     case "kong":
       return "kong " + intent.kind + " (" + intent.kongType + ")";
     default:
@@ -30,7 +39,46 @@ export function formatIntent(intent: Intent): string {
   }
 }
 
-export function formatEvent(event: GameEvent): string {
+/** The options of a request on one line. The discards are gathered into a single list. */
+function formatOptions(options: Intent[], known: KnownTiles | undefined): string {
+  const parts: string[] = [];
+  const discards: string[] = [];
+  for (const option of options) {
+    if (option.type === "discard") discards.push(face(option.tileId, known));
+    else parts.push(formatIntent(option, known));
+  }
+  if (discards.length > 0) parts.push("discard one of " + discards.join(" "));
+  return parts.join(" | ");
+}
+
+/** Records every face an event shows. */
+function learn(event: GameEvent, known: KnownTiles): void {
+  const note = (t: Tile): void => {
+    if (t.kind !== null) known.set(t.id, t.kind);
+  };
+  switch (event.type) {
+    case "handStarted":
+      known.clear();
+      break;
+    case "dealt":
+      event.hands.forEach((hand) => hand.forEach(note));
+      break;
+    case "drew":
+    case "flower":
+    case "discarded":
+      note(event.tile);
+      break;
+    case "claimed":
+    case "kongDeclared":
+      event.meld.tiles.forEach(note);
+      break;
+    default:
+      break;
+  }
+}
+
+/** One event as a transcript entry. With `known`, request options name tiles by face. */
+export function formatEvent(event: GameEvent, known?: KnownTiles): string {
   const head = String(event.seq).padStart(4, " ") + "  " + event.type.padEnd(15, " ") + " ";
   switch (event.type) {
     case "gameStarted":
@@ -56,7 +104,7 @@ export function formatEvent(event: GameEvent): string {
         head +
         "S" + event.seat + " to answer (" + event.context + ")" +
         (event.tile === null ? "" : " on " + tile(event.tile)) + ": " +
-        event.options.map(formatIntent).join(" | ")
+        formatOptions(event.options, known)
       );
     case "discarded":
       return head + "S" + event.seat + " discards " + tile(event.tile) + ", wall " + event.wallLeft;
@@ -92,10 +140,17 @@ export function formatEvent(event: GameEvent): string {
     case "gameEnded":
       return head + event.handsPlayed + " hands played, final scores " + event.scores.join(" ");
     case "intentRejected":
-      return head + "S" + event.seat + " rejected (" + event.reason + "): " + formatIntent(event.intent);
+      return head + "S" + event.seat + " rejected (" + event.reason + "): " + formatIntent(event.intent, known);
   }
 }
 
+/** A whole stream as text. Tiles in request options are named by face wherever the stream has shown it. */
 export function formatTranscript(events: GameEvent[]): string {
-  return events.map(formatEvent).join("\n");
+  const known: KnownTiles = new Map();
+  const lines: string[] = [];
+  for (const event of events) {
+    learn(event, known);
+    lines.push(formatEvent(event, known));
+  }
+  return lines.join("\n");
 }

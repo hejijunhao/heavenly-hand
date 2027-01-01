@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createGame, isGameOver, pendingOptions, pendingSeats, submit } from "../src/core/engine";
-import type { GameConfig, Intent } from "../src/core/types";
+import type { GameConfig, Intent, SeatConfig } from "../src/core/types";
 import { defaultCatalog } from "../src/data/catalog";
 import { all, answer, discard, isAsked, last, optionTypes, options, send, start } from "./helpers/driver";
 import { JUNK, hands } from "./helpers/fixtures";
@@ -83,6 +83,8 @@ describe("starting a game", () => {
     expect(() => createGame({ ...good, seats: good.seats.slice(0, 3) }, catalog)).toThrow(/four seats/);
     expect(() => createGame({ ...good, seats: [{ controller: "ai", profile: "nobody" }, ...good.seats.slice(1)] }, catalog)).toThrow(/unknown AI profile/);
     expect(() => createGame({ ...good, seats: [{ controller: "ai" }, ...good.seats.slice(1)] }, catalog)).toThrow(/unknown AI profile/);
+    expect(() => createGame({ ...good, seats: [null as unknown as SeatConfig, ...good.seats.slice(1)] }, catalog)).toThrow(/must be an object/);
+    expect(() => createGame({ ...good, seats: [{ controller: "robot" as unknown as "ai" }, ...good.seats.slice(1)] }, catalog)).toThrow(/unknown controller/);
     expect(() => createGame({ ...good, firstDealer: 4 }, catalog)).toThrow(/firstDealer/);
     expect(() => createGame({ ...good, maxHands: 0 }, catalog)).toThrow(/maxHands/);
     expect(() => createGame({ ...good, wall: ["C1"] }, catalog)).toThrow(/Invalid wall/);

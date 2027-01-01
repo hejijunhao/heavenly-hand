@@ -60,6 +60,20 @@ describe("a drawn hand", () => {
     expect(() => checkStream(d.events, rules)).not.toThrow();
   });
 
+  it("is called during the deal if the dealt bonus tiles use up the wall", () => {
+    // One drawable tile and two dealt flowers: the first is replaced, the second cannot be.
+    const short = defaultCatalog();
+    short.rules[0].deadWall = 95;
+    const d = start({
+      catalog: short,
+      wall: { hands: hands({ 0: "C1 C4 C7 D1 D4 D7 B1 B4 B7 HE HS F1 F2" }), back: "HW" },
+    });
+    expect(d.events.slice(3).map((e) => e.type)).toEqual(["flower", "drew", "flower", "handDrawn", "handEnded", "intentRequested"]);
+    expect(last(d, "handEnded")).toMatchObject({ result: "draw", dealerStays: true });
+    expect(last(d, "handEnded")!.hands[0].length).toBe(12);
+    expect(d.state.h.bonus[0].length).toBe(2);
+  });
+
   it("is also called when a bonus tile cannot be replaced", () => {
     // One drawable tile, and it is a flower: it is set aside, and that is the end.
     const short = defaultCatalog();
