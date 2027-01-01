@@ -3,6 +3,13 @@
 > Working title. Alternatives: *Thirteen Wonders*, *Jade & Bone*. Name availability not yet checked.
 > Publisher: a separate games label (name TBD — avoid anything near Königsberg / Kongsberg). Not Kamino.
 
+> **Status:** the discussion phase is over. The world and the look are locked and the project is now building v1 (single player against three AI, mobile-first web). This file remains the original idea and the plan for the game around mahjong.
+>
+> - World and cast: [docs/lore/](docs/lore/universe.md) (*The Blank Edict*)
+> - Look: [docs/art-direction.md](docs/art-direction.md) (Sunshower, with Storm Lantern as the alternate theme)
+> - v1 scope, stack and architecture: [docs/v1-spec.md](docs/v1-spec.md), with the core event schema in [docs/events.md](docs/events.md)
+> - Tiles: [docs/tiles.md](docs/tiles.md)
+
 ## One line
 
 A premium Singapore-style mahjong game — free to play against AI and in multiplayer — where mahjong is the core action and the game is everything wrapped around it: collectibles, points, challenges, characters and status.
@@ -17,11 +24,13 @@ A premium Singapore-style mahjong game — free to play against AI and in multip
 1. **Lore / design** — the world, the idea, the characters, the style, the branding, the aesthetics.
 2. **Game mechanics** — not mahjong rules, but the game *around* mahjong: collectibles, points, challenges, progression, status. We gamify the game.
 
-Engine, stack and platforms are explicitly deferred until these two are locked.
+Engine, stack and platforms were deferred while these were discussed. They are now decided for v1: TypeScript and Three.js in the browser, mobile first, with Capacitor for iOS and Android later. See [docs/v1-spec.md](docs/v1-spec.md).
 
 ---
 
 ## 1. Lore & design (starting point)
+
+> Now locked: the world is *The Blank Edict* ([docs/lore/](docs/lore/universe.md)) and the look is Sunshower and Storm Lantern ([docs/art-direction.md](docs/art-direction.md)). The notes below are the starting point they grew from. The three archetypes became Su Wanqing ("Ah Ma"), Pak Rahim and Kavitha, and the limited sets became the eight sets in [docs/lore/skins.md](docs/lore/skins.md).
 
 ### Aesthetic
 - Tactile and material, not casino. Heavy bone / bamboo tiles, real recorded clack, textured felt.
@@ -91,8 +100,10 @@ Engine, stack and platforms are explicitly deferred until these two are locked.
 
 ---
 
-## Platforms (deferred)
-Target iOS and Android, ideally Windows and macOS. Engine choice deferred until lore + mechanics are locked.
+## Platforms
+Target iOS and Android, ideally Windows and macOS. The v1 decision is web plus Capacitor: a mobile-first browser build now, wrapped for iOS and Android before launch. Unity is reconsidered when rigged 3D characters arrive, and the code is kept portable for that. See [docs/v1-spec.md](docs/v1-spec.md).
 
 ## Process
-Discussion between Phil, Nova (game engineer) and a Claude agent in the `heavenly-hand` Herdr workspace on kamino-one. Lore/design first, then mechanics. The visual game bible lives in `bible/index.html`.
+Discussion between Phil, Nova (game engineer) and a Claude agent in the `heavenly-hand` Herdr workspace on kamino-one. Lore/design first, then mechanics. The visual game bible from that phase lives in `bible/index.html`.
+
+The build phase follows the SOP in `CLAUDE.md`: a plan, a `feat/` branch, a completion doc, review rounds and a pull request that Phil merges.
