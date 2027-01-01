@@ -1,0 +1,23 @@
+{
+  "id": "sg-v1",
+  "deadWall": 15,
+  "rounds": 1,
+  "minTai": 1,
+  "taiCap": 5,
+  "tai": [
+    { "rule": "seatFlower", "tai": 1 },
+    { "rule": "animal", "tai": 1 },
+    { "rule": "dragonPong", "tai": 1 },
+    { "rule": "seatWind", "tai": 1 },
+    { "rule": "prevailingWind", "tai": 1 },
+    { "rule": "replacementWin", "tai": 1 },
+    { "rule": "allPongs", "tai": 2 },
+    { "rule": "halfFlush", "tai": 2 },
+    { "rule": "fullFlush", "tai": 4 }
+  ],
+  "payments": {
+    "pointsByTai": [0, 1, 2, 4, 8, 16],
+    "discardShooterMultiplier": 4,
+    "selfDrawMultiplier": 2
+  }
+}
