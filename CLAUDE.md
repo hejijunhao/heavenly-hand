@@ -11,7 +11,7 @@ This is a public open-source repo. The only long-lived branch is `master`.
 3. `docs/events.md` — the core event and intent schema
 4. `docs/art-direction.md` — Sunshower (primary) and Storm Lantern (alternate), with images in `docs/art/`
 5. `docs/lore/` — `universe.md`, `regions.md`, `cast.md`, `skins.md`
-6. `docs/tiles.md` — tile themes (placeholder until the tile helper lands)
+6. `docs/tiles.md` — tile themes (in redesign; placeholder faces only)
 7. `vision.md` — the original idea and the game around mahjong
 
 Then the current plan in `docs/plans/` and any completion docs in `docs/completions/`.

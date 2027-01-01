@@ -10,7 +10,7 @@ A premium Singapore-style mahjong game set in the world of *The Blank Edict*. Wo
 - [`docs/v1-spec.md`](docs/v1-spec.md): v1 scope, stack, architecture, mobile budgets, milestones
 - [`docs/events.md`](docs/events.md): the core event and intent schema
 - [`docs/art-direction.md`](docs/art-direction.md): the look, Sunshower and Storm Lantern, with concept art in [`docs/art/`](docs/art/)
-- [`docs/tiles.md`](docs/tiles.md): tile themes (placeholder)
+- [`docs/tiles.md`](docs/tiles.md): tile themes (in redesign)
 
 ## The world
 
