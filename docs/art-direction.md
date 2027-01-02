@@ -23,6 +23,8 @@ All in [`docs/art/`](art/). They are concept art, generated from the direction s
 | 3. Table mid-hand, player's view | [table](art/stylized-dir1-sunshower-3-table-mid-hand.jpg) | [table](art/stylized-dir2-monsoon-black-storm-lantern-3-table-mid-hand.jpg) |
 | 4. Title screen | [title](art/stylized-dir1-sunshower-4-title-screen.jpg) | [title](art/stylized-dir2-monsoon-black-storm-lantern-4-title-screen.jpg) |
 
+The **v1 build targets**, eight screen concepts Phil has seen, are in [`docs/art/targets/`](art/targets/) and described in section 9.
+
 **Where an image and this document differ, this document wins.** Known differences in the images:
 
 - Both key-art images show a whole jade disc on each character. The lore is half a disc each.
@@ -312,3 +314,45 @@ Two reconciliations between the spec and the direction sheets:
 > - Camera jolts are a low-frequency offset on a camera rig node, so they stack cleanly with the win camera move.
 > - Haptics and sound are hooks with placeholder effects in v1. They go through a small interface so a native wrapper can replace the web implementation.
 > - Everything in this section must fit the mobile budgets: under 100 draw calls, DPR capped at 2, 60 fps on a mid-range Android phone.
+
+---
+
+## 9. v1 build targets (screen concepts)
+
+Eight screen concepts, called the FF screens, in [`docs/art/targets/`](art/targets/). Phil saw them on 2 Jan 2027 and OK'd them ("not bad"). **They are the targets the v1 screens are polished toward.**
+
+| Screen | Image | Build page today |
+| --- | --- | --- |
+| 1. Loading | [screens-ff-01-loading.jpg](art/targets/screens-ff-01-loading.jpg) | `/?screen=loading` |
+| 2. Menu | [screens-ff-02-menu.jpg](art/targets/screens-ff-02-menu.jpg) | `/?screen=menu` |
+| 3. Deal, portrait | [screens-ff-03-deal.jpg](art/targets/screens-ff-03-deal.jpg) | `/?scene=deal` |
+| 4. Claim prompt | [screens-ff-04-claim.jpg](art/targets/screens-ff-04-claim.jpg) | `/?scene=claim` |
+| 5. Win | [screens-ff-05-win.jpg](art/targets/screens-ff-05-win.jpg) | `/?screen=results` |
+| 6. Settings | [screens-ff-06-settings.jpg](art/targets/screens-ff-06-settings.jpg) | `/?screen=settings` |
+| 7. Tile sets | [screens-ff-07-tilesets.jpg](art/targets/screens-ff-07-tilesets.jpg) | None. v1 has one tile set and no such page |
+| 8. Deal, landscape | [screens-ff-08-deal-landscape.jpg](art/targets/screens-ff-08-deal-landscape.jpg) | `/?scene=deal` at 844 × 390 |
+
+What they set:
+
+- **An abstract jade-gold centre pool.** No table. A soft-edged pool of pale jade lit gold at its rim, where the discards land.
+- **A hairline HUD.** Round and hand at the top left, the wall count and the menu at the top right, on one thin rule.
+- **Portrait opponent cards** at the top, the left and the right, each with its seat wind, name and score.
+- **Lacquer and gold-hairline buttons.** Dark lacquer pills with a thin gold edge; the one that matters is filled.
+
+**The visual polish pass toward these targets comes later. It is not part of the change that added these images, and it has not been started.** The build today is the layout from M2 with its first-pass look: the Sunshower ground, the placeholder tile faces, bone chips for buttons. Nothing in the scene or the UI was restyled when the targets were added.
+
+### Where the targets and this document differ
+
+These need Phil's ruling before the polish pass, because sections 1 to 8 were written first and say otherwise in places. They are listed, not resolved.
+
+| Target | This document |
+| --- | --- |
+| Gold hairlines, gold-cornered frames on the cards, a gold-lit pool | Section 1: "No gold ... no glow-edged frames". Section 7: "Still no glows, gradients, gold, ornament borders" |
+| A dark ground, near black, with warm light | Section 1: Sunshower "will not go dark, smoky or monumental". The targets sit nearer Storm Lantern's values, or are a third look |
+| A bordered panel for the tai list on the win screen, bordered cards on the tile sets screen | Section 7: "No panels. Text sits on the picture" |
+| Each opponent has a rack of tile backs under its card | The M2 direction was "walls minimal or implied"; the build shows a tile count on each card and no racks |
+| Discards lie loosely in the pool | The build lays them in rows, in the order thrown, so that all of them can be read |
+| The portrait hand is one row of thirteen or fourteen small tiles | The build now uses two rows of seven, about twice the width, after the follow-up that asked for the largest tiles the width allows |
+| The win callout is 胡 WIN | Section 7 and the spec: 食胡 WIN |
+| A tile sets page with locked sets | v1 has Play, Settings and Theme only, one tile set, and no collection (spec, section 1) |
+| Claim and win callouts, petals and light on a win | These are M3 (juice and the win cinematic), not M2 |

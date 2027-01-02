@@ -9,7 +9,7 @@ This is a public open-source repo. The only long-lived branch is `master`.
 1. `CLAUDE.md` (this file)
 2. `docs/v1-spec.md` — scope, stack, architecture, budgets, milestones and acceptance criteria
 3. `docs/events.md` — the core event and intent schema
-4. `docs/art-direction.md` — Sunshower (primary) and Storm Lantern (alternate), with images in `docs/art/`
+4. `docs/art-direction.md` — Sunshower (primary) and Storm Lantern (alternate), with images in `docs/art/`, and the v1 build targets in `docs/art/targets/` (section 9)
 5. `docs/lore/` — `universe.md`, `regions.md`, `cast.md`, `skins.md`
 6. `docs/tiles.md` — tile themes (in redesign; placeholder faces only)
 7. `vision.md` — the original idea and the game around mahjong

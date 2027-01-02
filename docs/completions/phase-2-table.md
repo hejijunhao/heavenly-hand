@@ -2,9 +2,9 @@
 
 Branch `feat/m2-table`. Plan: [`docs/plans/m2-table-plan.md`](../plans/m2-table-plan.md). Acceptance criteria: "M2 acceptance" in [`docs/v1-spec.md`](../v1-spec.md).
 
-M2 was built in two passes. The first was a literal teak-and-felt table, landscape only. Phil reviewed its screens on 2 Jan 2027 and asked for two changes of direction and three fixes. The second pass is what this document describes: **no table, an abstract centre; portrait first, landscape supported.** Section 5 records what the review changed and what each fix was.
+M2 was built in two passes. The first was a literal teak-and-felt table, landscape only. Phil reviewed its screens on 2 Jan 2027 and asked for two changes of direction and three fixes. The second pass is what this document describes: **no table, an abstract centre; portrait first, landscape supported.** Section 5 records what the review changed and what each fix was, and ends with Nova's follow-up: the build targets added to the docs, and the portrait hand made twice as large.
 
-**Status of the screens.** The first-pass screens were reviewed ("looks acceptable"). The reworked screens were announced with `SCREEN READY` and have had no polish since; they are waiting for Phil's review. No PR is open.
+**Status of the screens.** The first-pass screens were reviewed ("looks acceptable"). The reworked screens were announced with `SCREEN READY` and have had no polish since; they are waiting for Phil's review. So is the two-row portrait hand from the follow-up (`portrait-hand-two-rows`). The polish pass toward the FF targets has not been started. No PR is open.
 
 ---
 
@@ -82,8 +82,9 @@ Each is in `docs/v1-spec.md` (marked *M2*), and each is data or a small isolated
 | One river | Every discard goes into the middle in the order thrown, whoever threw it. The last one is marked | A Singapore table has one pool. One grid is what lets a discard be about 30 px wide in portrait. **Who threw a tile is not shown once it has landed: for Phil** |
 | Wall and opponents' hands | Implied, not drawn. Wall count in the HUD, tile count on each card. An opponent's tile appears from its card | "Walls minimal or implied" |
 | Face-up tiles | All read upright to the player | Readability |
-| The hand rail | A plane a fixed short distance in front of the camera, with its tiles scaled to a set size on screen | Fourteen tiles across 390 px is 27 px each; at that size a rail at true scale would sit behind the ground |
-| Selecting | Portrait: the tile leaves the row and is shown twice the size above it. Landscape: it lifts in place, a little larger. The row does not close up under it. A second tap on the enlarged tile or on its place in the row discards | Phil's direction; and a tile should not jump away from the finger |
+| The hand rail | A plane a fixed short distance in front of the camera, with its tiles scaled to a set size on screen | So the size of a hand tile is chosen in pixels, whatever the scale of the play space |
+| Two rows in portrait | The upright hand is two rows of seven, in hand order left to right, top row then bottom; the drawn tile stands apart at the end of the bottom row; a short hand uses the bottom row only | Seven across 390 px is 52 px a tile, twice what fourteen across gives. **A run can be split across the rows: for Phil** |
+| Selecting | Portrait: the tile leaves its row and is shown half as large again above the whole hand. Landscape: it lifts in place, a little larger. The row does not close up under it. A second tap on the enlarged tile or on its place in the row discards | Phil's direction; and a tile should not jump away from the finger |
 | Cards placed by the scene | The UI is handed the screen position of each seat; it does not decide it | So a tile appears from the card it belongs to, in any orientation |
 | Fonts through the FontFace API | Theme data names its font files; `src/ui/fonts.ts` loads them | Data-driven, and it is the only way text rendered on kamino-dev (section 8) |
 | No CJK font | The six characters the UI shows are drawn from outlines in `assets/ui/glyphs.json` | A megabyte saved; works offline |
@@ -115,14 +116,26 @@ Phil, verbatim: "looks acceptable. we can always refine the aesthetics later on 
 | Asked | Done |
 | --- | --- |
 | Abstract centre | The table mesh, its shader and its textures are removed. The ground is one plane with a soft disc where the discards lie. Rain and backdrop kept. Draw calls went from 5 to 4 |
-| Portrait first, landscape supported | `config/layout.json` has a `portrait` and a `landscape` layout of one shape. Portrait at 390 x 844: hand full width at about 27 px a tile, selected tile shown twice the size above it, cards at top, left and right, river in the middle, one HUD line at the top, buttons above the hand. Landscape at 844 x 390 works. The rotate hint is removed. Both are safe-area aware, tested at nine sizes with and without insets |
+| Portrait first, landscape supported | `config/layout.json` has a `portrait` and a `landscape` layout of one shape. Portrait at 390 x 844: hand full width (first at about 27 px a tile in one row; now 52 px in two rows, see the follow-up below), selected tile shown larger above it, cards at top, left and right, river in the middle, one HUD line at the top, buttons above the hand. Landscape at 844 x 390 works. The rotate hint is removed. Both are safe-area aware, tested at nine sizes with and without insets |
 | Every page reachable by address | Section 2 |
 
 **The three fixes.**
 
 1. **The hand overflowing the right edge in landscape.** I could not reproduce an overflow at exactly 844 x 390: there the hand's right edge was at 812 px. The cause of the risk is real, though. A tile off to the side of the view shows its edge face, so a hand is wider on screen than its slots add up to (about 13 px each side at 844 wide), and the rail was sized from the slots alone with a 14 px margin. On a narrower window, or with a safe-area inset, that margin is not enough. The rail is now measured as it is drawn, thickness and tilt included, and shrunk until it is inside the safe area. `tests/layout.test.ts` checks a full hand of fourteen at nine phone sizes; the journey checks it on screen in both orientations.
 2. **Seat winds changing within the same hand.** No event moves the dealer within a hand: the model's dealer is set once, by `handStarted`, and the labels are derived from it. What differed between screenshots was the scene. The claim scene was a different game from the deal and win scenes and was dealt by the seat on the left, so the player was South there and East in the other two, and all three say "Hand 1". All three scenes now have the player as East. Pinned three ways: the model's dealer is fixed between two `handStarted` events across every test stream (`tests/table-model.test.ts`); every scene deals from seat 0 (`tests/session.test.ts`); and the journey reads the four wind labels on every turn of a whole hand, with the result up, and after the next hand starts. If a change was seen inside one continuous hand, I have not found it and would need the screenshot.
-3. **A lower, more cinematic camera.** 50 degrees below the horizontal in portrait and 44 in landscape, from 52. It is config.
+3. **A lower, more cinematic camera.** 48 degrees below the horizontal in portrait and 44 in landscape, from 52. It is config.
+
+**Nova's follow-up (2 Jan 2027).**
+
+| Asked | Done |
+| --- | --- |
+| Add the FF screen concepts as the v1 build targets | The eight images are in `docs/art/targets/`. `docs/art-direction.md` section 9 names them the v1 build targets, says what they set (the jade-gold centre pool, the hairline HUD, portrait opponent cards, lacquer and gold-hairline buttons), and states that the polish pass toward them is later and not part of this change. It also lists nine places where the targets and the older sections of the art direction disagree (gold and dark ground against "no gold" and "will not go dark", panels against "no panels", tile racks, loose discards, a one-row hand, a tile sets page), for Phil to rule on before that pass |
+| Do not start the polish pass | Not started. No colour, material, font or UI style was changed |
+| Portrait hand tiles as large as the width allows | Two rows of seven. At 390 x 844 a hand tile is **52.2 CSS px wide, up from 26.7**. The width would allow 53.0 (seven tiles, the gap before the drawn tile, 3 px margins); 52.2 is what 18 percent of the height allows, which is the other limit and the one that binds by a pixel. Tap-to-lift is kept: the tile leaves its row and is shown 1.5 times the size above the hand. Landscape is unchanged: one row at 52 px |
+
+What the larger hand costs, measured: the play space gives up height to the second row and to the room the enlarged tile needs, so a discard in the river is 26 to 29 px wide at 390 x 844 where it was 27 to 31. The portrait camera went from 54 degrees in config (the documents said 50) to 48 to win most of that back. On a 360 x 640 phone a hand tile is 39 px and a discard 19 to 21.
+
+The overlap option was measured and not used: overlapping neighbours by a tenth in one row gives 30 px, a gain of 3, and covers the edge of every face.
 
 ---
 
@@ -133,11 +146,11 @@ Run on kamino-dev on 2 Jan 2027, on the last commit of the branch.
 | Check | Result |
 | --- | --- |
 | `pnpm typecheck` | Pass (core alone, then everything) |
-| `pnpm test` | **458 passed, 0 failed, 0 skipped**, 27 files, about 43 s. 369 of them are M1's; 89 are new, in eight new files |
-| `pnpm build` | Pass. `dist/` is 15 files. The script is 648 kB, 171 kB gzipped |
+| `pnpm test` | **462 passed, 0 failed, 0 skipped**, 27 files, about 45 s. 369 of them are M1's; 93 are new, in eight new files |
+| `pnpm build` | Pass. `dist/` is 15 files. The script is 649 kB, 172 kB gzipped |
 | `pnpm build:core` | Pass. 46.3 kB, 13.3 kB gzipped, unchanged from M1 |
-| `pnpm e2e` | **22 passed, 0 failed**: the same 11 tests at 390 x 844 and at 844 x 390, one worker, one browser, 2.3 minutes |
-| `pnpm budget` | Pass. Initial download **390 KB** gzipped against a limit of 1,536 KB (the whole build is 473 KB). **4 draw calls** per frame in every state measured: menu, through a hand, result, claim buttons, both themes, both orientations. 44,698 triangles |
+| `pnpm e2e` | **22 passed, 0 failed**: the same 11 tests at 390 x 844 and at 844 x 390, one worker, one browser. 6.5 minutes on the last run, with the box under heavy load from other users; 2.3 minutes when it was quiet |
+| `pnpm budget` | Pass. Initial download **390 KB** gzipped against a limit of 1,536 KB (the whole build is 474 KB). **4 draw calls** per frame in every state measured: menu, through a hand, result, claim buttons, both themes, both orientations. 44,698 triangles |
 | GitHub CI | **Not run.** The workflow runs on pull requests and on master, and no PR is open. It gains a `journey` job (Playwright and the budget report) that has never run on GitHub; it is to be confirmed with `gh pr checks` when the PR opens |
 
 Nothing is skipped and nothing is failing.
@@ -188,7 +201,10 @@ The journey (`e2e/journey.spec.ts`), each test at 390 x 844 and at 844 x 390: th
 6. **The boot wordmark uses a system serif**, because it shows before any font has loaded. The 天胡 mark is drawn from outlines and always shows.
 7. **kamino-dev has no system fonts and no Chromium system libraries.** Two consequences. First, CSS `@font-face` loads fail there while the FontFace API works, which is why fonts are loaded through the API; in a normal browser both work. Second, the journey and the budget script need `HH_BROWSER_LIBS` pointing at a folder of unpacked libraries (README). I unpacked them into `~/.cache/heavenly-hand/chromium-libs` with `apt-get download`; nothing was installed system-wide.
 8. **The CI `journey` job is unproven** until a PR exists. GitHub's runners also render in software, so its timing is a guess.
+19. **kamino-dev's speed varies a great deal with its load.** The same page measured 11 and 40 frames a second a few minutes apart, and a journey run has taken from 2.3 to 6.2 minutes. The journey therefore sends its canvas touches with their own timestamps, 20 ms apart as a finger does; before that, a flick could appear to last over a second (the pause between two synthetic events was however long a frame took) and be rightly refused as too slow. The flick limit in `config/feel.json` (700 ms) was not changed.
 9. **Four action buttons wrap to two rows in portrait.** They stay above the hand and inside the screen.
+17. **The two-row hand splits runs.** A sequence such as 6-7-8 can end one row and start the next. The hand is still in sorted order, read like text. The FF targets show one row of small tiles; which way to go is Phil's call.
+18. **The FF targets and the art direction disagree in nine places** (art-direction.md, section 9). Nothing was changed to follow either; it needs a ruling before the polish pass.
 10. **A seat with four melds and five or more bonus tiles** gets more rows than its zone has room for; the rows are squeezed and overlap each other inside the zone. Not seen in any tested game.
 11. **The deal is plain.** The player's tiles arrive in groups of four. Nothing is shown for the other seats.
 12. **Settings is short:** pace, New game, the seed. Sound, haptics and reduced motion are M3. `prefers-reduced-motion` only switches the CSS animations off.

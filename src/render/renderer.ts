@@ -281,18 +281,26 @@ export function createTableRenderer(options: RendererOptions): TableRenderer {
         const shown = tiles.screenRect(lastSelected, camera, view.width, view.height);
         if (shown !== null && x >= shown[0] && x <= shown[2] && y >= shown[1] && y <= shown[3]) return lastSelected;
       }
+      // The tile whose place in the hand the point is on. With two rows a point
+      // is on one tile at most; the extra reach below a tile is only for a point
+      // that is on none, which is a thumb landing under the bottom row.
       let best = -1;
       let bestDistance = Infinity;
-      for (const tile of model.seats[PLAYER].concealed) {
-        const rect = tiles.slotRect(tile.id, camera, view.width, view.height);
-        if (rect === null) continue;
-        if (x < rect[0] - options.hit.hitPadPx || x > rect[2] + options.hit.hitPadPx) continue;
-        if (y < rect[1] - options.hit.hitPadPx || y > rect[3] + options.hit.hitBelowPx) continue;
-        const distance = Math.abs(x - (rect[0] + rect[2]) / 2);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = tile.id;
+      for (const reach of [0, options.hit.hitBelowPx]) {
+        for (const tile of model.seats[PLAYER].concealed) {
+          const rect = tiles.slotRect(tile.id, camera, view.width, view.height);
+          if (rect === null) continue;
+          if (x < rect[0] - options.hit.hitPadPx || x > rect[2] + options.hit.hitPadPx) continue;
+          if (y < rect[1] - options.hit.hitPadPx || y > rect[3] + options.hit.hitPadPx + reach) continue;
+          const dx = x - (rect[0] + rect[2]) / 2;
+          const dy = y - (rect[1] + rect[3]) / 2;
+          const distance = dx * dx + dy * dy;
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = tile.id;
+          }
         }
+        if (best >= 0) break;
       }
       return best;
     },

@@ -98,11 +98,12 @@ Where things are, twice over: a `portrait` layout and a `landscape` layout of th
 | --- | --- |
 | `camera.fov`, `pitch`, `near`, `far` | The play camera. `pitch` is degrees below the horizontal. The camera is pulled back until everything below fits |
 | `camera.align` | `bottom` sits the play space just above the hand; `centre` centres it in the room there is |
-| `camera.marginPx` | Room kept clear of tiles: under the top edge (the HUD line), at the sides, and between the play space and the hand (where a selected tile is shown) |
+| `camera.marginPx` | Room kept clear of tiles: under the top edge (the HUD line), at the sides, and at least this much between the play space and the hand |
 | `camera.cardPx` | Room a portrait card and its label take around the card's anchor, so the fit keeps them on screen |
 | `rail.distance` | How far in front of the camera the hand is, in world units. Nearer than anything in the play space |
-| `rail.maxTilePx`, `sidePx`, `bottomPx`, `tiltDeg`, `pitch`, `drawnGap` | The hand: the largest a tile may be on screen, side and bottom margins in pixels, the tilt, the spacing, the gap before the drawn tile. The tile size is whatever lets fourteen fit |
-| `rail.selectScale`, `selectGapPx` | A selected tile is shown this many times larger, this far above the row. A negative gap overlaps the row: a lift in place |
+| `rail.rows`, `rowGapPx` | Rows the hand is laid in, and the gap between them. Portrait uses 2 (seven tiles a row), landscape 1 |
+| `rail.maxTilePx`, `maxHeightFraction`, `sidePx`, `bottomPx`, `tiltDeg`, `pitch`, `drawnGap` | The hand: the largest a tile may be on screen, the most of the safe height the whole hand may take, side and bottom margins in pixels, the tilt, the spacing, the gap before the drawn tile. A tile is as wide as a full row allows, within those two limits |
+| `rail.selectScale`, `selectGapPx` | A selected tile is shown this many times larger, this far above the top row of the hand; room for it is kept clear above the hand. A negative gap overlaps the row: a lift in place |
 | `pitch`, `rowPitch`, `meldGap` | Spacing of tiles in a row, of rows, and between two melds |
 | `river` | The shared discard area: columns, rows, the x of its middle and the z of its first row. It must hold every discard a hand can leave |
 | `seats[n].card` | Where seat n's portrait card is, as x and z. The card is drawn there by the UI and that seat's tiles appear from there. `null` for the player |

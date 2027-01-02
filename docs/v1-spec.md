@@ -142,7 +142,7 @@ The shared tuning numbers (`weights` in `config/ai.json`) are described in `conf
 ## 7. Mobile-first
 
 - **Portrait first, landscape supported** (Phil, after the first M2 screen review). One responsive layout system with two layouts of the same shape; the viewport's aspect ratio picks one. Safe-area aware in both. There is no rotate hint: the game is played either way up.
-- In portrait (390 × 844 is the reference) the player's hand runs the full width of the bottom at about 27 px a tile. Tapping a tile lifts it out of the row and shows it about twice the size above the hand; a second tap, or a swipe up, discards it. Opponents are portrait cards at the top, the left and the right. The discard space is in the middle, the HUD is one hairline of text at the top, and claim buttons sit above the hand.
+- In portrait (390 × 844 is the reference) the player's hand is **two rows of seven** across the full width of the bottom, at about 52 px a tile: as large as the width allows. (One row of fourteen would be 27 px, which Phil found too small.) The rows read left to right, top then bottom, in hand order; the drawn tile stands apart at the end of the bottom row. Tapping a tile lifts it out of its row and shows it half as large again above the hand; a second tap, or a swipe up, discards it. On a short screen the hand takes at most 18 percent of the height, so its tiles are smaller there. Opponents are portrait cards at the top, the left and the right. The discard space is in the middle, the HUD is one hairline of text at the top, and claim buttons sit above the hand.
 - Landscape (844 × 390 is the reference) has the same parts, with the hand at about 50 px a tile.
 - Target 60 fps on a mid-range Android phone. 30 fps is the floor on low-end devices.
 - Cap device pixel ratio at 2, with adaptive resolution.
@@ -165,7 +165,8 @@ Follow [art-direction.md](art-direction.md). The minimum for v1:
 
 - Chunky, rounded, glossy tiles (rounded-box geometry).
 - **No table.** The middle of the screen is an abstract play space: a soft-edged disc in a Sunshower tone on open ground, where the discards lie. Phil, after the first M2 screen review: "we could maybe abstract it even more in terms of it not actually having to look like a table. it could just be a space in the centre". The rain and the backdrop stay. The wall and the opponents' concealed hands are implied, not drawn: a count in the HUD and a count on each card.
-- A lower, more cinematic camera than a top-down table view: about 50 degrees below the horizontal in portrait and 44 in landscape.
+- A lower, more cinematic camera than a top-down table view: 48 degrees below the horizontal in portrait and 44 in landscape.
+- The screen concepts Phil has OK'd as the **v1 build targets** are in `docs/art/targets/` ([art-direction.md](art-direction.md), section 9). The polish pass toward them is a later change.
 - A warm sun-shower environment with light rain particles.
 - Opponents as seat portrait cards cut from the concept art. 3D characters come later through a Blender to glTF pipeline.
 - Sunshower is the default theme. Storm Lantern is the alternate, chosen in the Theme menu.
@@ -308,5 +309,5 @@ Capacitor wrappers for iOS and Android. Rigged 3D characters through Blender and
 - **One river, not four discard rows** (*M2*). Every discard goes into the middle in the order thrown, whoever threw it, which is how a Singapore table looks and what lets the tiles be about 30 px wide. Who threw a tile is not shown once it has landed; the last discard is marked. If per-seat discards matter for reading opponents, a tint or a notch per seat is the cheap way back.
 - **The wall and the opponents' hands are not drawn** (*M2*). The HUD has the wall count and each card has its seat's tile count. The hands are therefore not turned over on the table when a hand ends; the result shows the winner's hand.
 - **Every tile on the ground reads upright to the player** (*M2*), whoever owns it.
-- In portrait the river's tiles are a little larger than the hand's (about 30 px against 27), because fourteen tiles must fit across the bottom. The selected-tile preview is what makes the hand readable.
+- **The portrait hand is two rows of seven** (*M2*), not one row of fourteen. It doubles the tile width (27 px to 52 at 390 wide). The cost is that a run can be split across the two rows, and that the play space gives up height: a discard in the river is 26 to 29 px wide at 390 × 844, where it was 27 to 31. A slight overlap in one row was the other option; it gains about 3 px and hides the edge of every face. The FF targets show one row. Phil to confirm.
 - Portrait cards are 48 × 64 CSS px in portrait and 42 × 56 in landscape (*M2*).

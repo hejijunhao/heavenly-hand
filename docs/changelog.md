@@ -18,13 +18,14 @@ One entry per pull request, newest first: what changed, where, how and why.
 - `assets/`: the placeholder tile atlas, portrait cards, fonts, CJK outlines. `scripts/build-assets.ts`, `build-scenes.ts` and `budget.ts`.
 - `e2e/journey.spec.ts` and `playwright.config.ts`; eight new Vitest files in `tests/`.
 - `index.html`, `vite.config.ts` (the app build), `vite.core.config.ts` (M1's core-only build, kept as `pnpm build:core`), `.github/workflows/ci.yml` (budget and core build added to `check`; a new `journey` job).
+- `docs/art/targets/`: the eight FF screen concepts Phil OK'd, named the v1 build targets in `docs/art-direction.md` section 9. The polish pass toward them is a later change.
 - Docs: `docs/plans/m2-table-plan.md`, `docs/completions/phase-2-table.md`; `docs/v1-spec.md`, `docs/art-direction.md`, `docs/tiles.md`, `CLAUDE.md` and `README.md` brought in line.
 
 **How.**
 
 - One-way flow. The session hands seat 0's view of each batch of events to a pacer, which releases them one at a time into a table model; the renderer and the UI draw the model; input and buttons send back one of the option objects core offered. An import test keeps three.js in `src/render/`, the scene out of `src/ui/`, and core's engine out of everything but the session.
 - The layout is pure arithmetic from the model, with two sets of numbers, portrait and landscape, picked by aspect ratio. A river in the middle holds every discard in the order thrown; each seat has a zone for its melds and bonus tiles; the wall and the opponents' hands are implied by counts. The camera is pulled back until the play space and the cards fit the room the hand leaves inside the safe area.
-- The player's hand is on a rail just in front of the camera, its tiles scaled to a set size on screen: about 27 px upright, about 50 sideways. A selected tile leaves the row and is shown twice the size above it in portrait.
+- The player's hand is on a rail just in front of the camera, its tiles scaled to a set size on screen. Upright it is two rows of seven at about 52 px a tile, as large as the width allows (it was first one row at 27 px, which was too small); sideways it is one row at about 50. A selected tile leaves its row and is shown larger above the hand in portrait.
 - Four draw calls: ground, tiles, shadows, rain. The tile shader fakes gloss with a blurred environment image drawn from theme numbers and a rim term; there is no clearcoat and no shadow map. Every look and timing number is in config.
 - The tile faces are behind an interface that answers "where is kind X" and nothing else. The atlas behind it is a placeholder, built by loading the old tile generator unchanged and arranging its primitives into all 46 faces.
 - Scenes are explicit walls with scripted intents, like golden scenarios. Every page has an address (`?scene=`, `?screen=`), so it can be screenshotted in both orientations.

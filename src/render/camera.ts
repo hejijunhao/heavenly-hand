@@ -5,8 +5,9 @@
 // margins and the strip the player's hand takes at the bottom. The hand rail
 // is a line across the bottom of the screen, on a plane a fixed short
 // distance in front of the camera. Tiles on it are scaled so that one tile
-// width is a set number of CSS pixels, whatever the screen: about 27 in
-// portrait, about 50 in landscape. The same code serves both layouts; only
+// width is a set number of CSS pixels, whatever the screen: as wide as the
+// rows allow, up to about 50. In portrait the hand is two rows of seven; in
+// landscape one row of fourteen. The same code serves both layouts; only
 // the numbers differ.
 
 import { Euler, PerspectiveCamera, Quaternion, Vector3 } from "three";
@@ -35,7 +36,9 @@ export interface Rail {
   up: Vector3;
   toCamera: Vector3;
   quaternion: Quaternion;
-  /** A selected tile is drawn this much larger again, this far up the screen (in rail tile widths). */
+  /** Distance from one row of the hand up to the next, in rail tile widths. */
+  rowPitch: number;
+  /** A selected tile is drawn this much larger again, this far above the top row in use (in rail tile widths). */
   selectScale: number;
   selectLift: number;
   /** Furthest a selected tile's centre may be from the rail centre, in rail tile widths, so that it stays on screen. */
@@ -65,14 +68,19 @@ export function fitCamera(camera: PerspectiveCamera, config: LayoutConfig, dims:
   // The rail first: it decides how much of the height the play space gets.
   const tilt = config.rail.tiltDeg * DEG;
   const railWidth = Math.max(1, safeRight - safeLeft - 2 * config.rail.sidePx);
-  let tilePx = Math.max(4, Math.min(config.rail.maxTilePx, railWidth / railUnits(config)));
   const heightUnits = dims.height * Math.cos(tilt) + dims.depth * Math.sin(tilt);
-  const railHeightPx = tilePx * heightUnits;
+  const rows = Math.max(1, config.rail.rows);
+  // As wide as the row allows, but the whole hand takes no more than its share of the height.
+  const tallest = (Math.max(0, safeBottom - viewport.insetTop) * config.rail.maxHeightFraction - (rows - 1) * config.rail.rowGapPx) / (rows * heightUnits);
+  let tilePx = Math.max(4, Math.min(config.rail.maxTilePx, railWidth / railUnits(config), tallest));
+  const railHeightPx = rows * tilePx * heightUnits + (rows - 1) * config.rail.rowGapPx;
+  // Between the play space and the hand there is room for a selected tile shown enlarged, when it is shown above the rows.
+  const previewPx = config.rail.selectGapPx >= 0 ? config.rail.selectGapPx + tilePx * dims.height * config.rail.selectScale + 6 : 0;
   const rect = [
     safeLeft + cam.marginPx.side,
     viewport.insetTop + cam.marginPx.top,
     safeRight - cam.marginPx.side,
-    safeBottom - config.rail.bottomPx - railHeightPx - cam.marginPx.gap,
+    safeBottom - config.rail.bottomPx - railHeightPx - Math.max(cam.marginPx.gap, previewPx),
   ];
   if (rect[3] < rect[1] + 20) rect[3] = rect[1] + 20;
   if (rect[2] < rect[0] + 20) rect[2] = rect[0] + 20;
@@ -156,7 +164,12 @@ export function fitCamera(camera: PerspectiveCamera, config: LayoutConfig, dims:
   const halfUnits = (railUnits(config) - 1) / 2;
   const origin = new Vector3();
   const corner = new Vector3();
-  let centreY = safeBottom - config.rail.bottomPx - railHeightPx / 2;
+  // The middle of the bottom row.
+  let centreY = safeBottom - config.rail.bottomPx - (tilePx * heightUnits) / 2;
+  /** Distance between rows, in rail tile widths. */
+  const rowPitch = function (): number {
+    return heightUnits + config.rail.rowGapPx / tilePx;
+  };
   // World units per CSS pixel on the rail plane.
   const unitsPerPx = (2 * config.rail.distance * Math.tan((cam.fov * DEG) / 2)) / H;
   let scale = tilePx * unitsPerPx;
@@ -171,15 +184,18 @@ export function fitCamera(camera: PerspectiveCamera, config: LayoutConfig, dims:
   /** Screen bounds of a full hand on the rail, thickness and tilt included: left, top, right, bottom. */
   const railBounds = function (): number[] {
     const b = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const slot of [-halfUnits, halfUnits]) {
-      for (let i = 0; i < 8; i++) {
-        corner.set(((i & 1) - 0.5) * dims.width, (((i >> 1) & 1) - 0.5) * dims.height, (((i >> 2) & 1) - 0.5) * dims.depth);
-        corner.multiplyScalar(scale).applyQuaternion(quaternion).add(origin).addScaledVector(right, slot * scale);
-        const at = toScreen(corner);
-        if (at[0] < b[0]) b[0] = at[0];
-        if (at[1] < b[1]) b[1] = at[1];
-        if (at[0] > b[2]) b[2] = at[0];
-        if (at[1] > b[3]) b[3] = at[1];
+    // The two ends of the bottom row and of the top row.
+    for (const level of [0, rows - 1]) {
+      for (const slot of [-halfUnits, halfUnits]) {
+        for (let i = 0; i < 8; i++) {
+          corner.set(((i & 1) - 0.5) * dims.width, (((i >> 1) & 1) - 0.5) * dims.height, (((i >> 2) & 1) - 0.5) * dims.depth);
+          corner.multiplyScalar(scale).applyQuaternion(quaternion).add(origin).addScaledVector(right, slot * scale).addScaledVector(up, level * rowPitch() * scale);
+          const at = toScreen(corner);
+          if (at[0] < b[0]) b[0] = at[0];
+          if (at[1] < b[1]) b[1] = at[1];
+          if (at[0] > b[2]) b[2] = at[0];
+          if (at[1] > b[3]) b[3] = at[1];
+        }
       }
     }
     return b;
@@ -213,6 +229,7 @@ export function fitCamera(camera: PerspectiveCamera, config: LayoutConfig, dims:
       up: up,
       toCamera: toCamera,
       quaternion: quaternion,
+      rowPitch: rowPitch(),
       selectScale: config.rail.selectScale,
       selectLift: Math.max(0, selectLiftPx) / tilePx,
       // A little over half its width: off to the side a tile shows its edge face as well.

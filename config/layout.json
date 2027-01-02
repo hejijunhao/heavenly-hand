@@ -3,14 +3,14 @@
   "portrait": {
     "camera": {
       "fov": 30,
-      "pitch": 54,
+      "pitch": 48,
       "near": 2,
       "far": 600,
       "align": "bottom",
       "marginPx": {
         "top": 34,
         "side": 5,
-        "gap": 84
+        "gap": 16
       },
       "cardPx": {
         "halfWidth": 30,
@@ -20,14 +20,17 @@
     },
     "rail": {
       "distance": 9,
-      "maxTilePx": 52,
+      "rows": 2,
+      "rowGapPx": 4,
+      "maxTilePx": 54,
+      "maxHeightFraction": 0.18,
       "sidePx": 3,
       "bottomPx": 6,
       "tiltDeg": 8,
       "pitch": 1.0,
       "drawnGap": 0.25,
-      "selectScale": 2.0,
-      "selectGapPx": 8
+      "selectScale": 1.5,
+      "selectGapPx": 12
     },
     "pitch": 1.03,
     "rowPitch": 1.38,
@@ -136,7 +139,10 @@
     },
     "rail": {
       "distance": 9,
+      "rows": 1,
+      "rowGapPx": 0,
       "maxTilePx": 52,
+      "maxHeightFraction": 0.2,
       "sidePx": 16,
       "bottomPx": 6,
       "tiltDeg": 12,

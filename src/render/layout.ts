@@ -49,7 +49,7 @@ export interface LayoutConfig {
     far: number;
     /** "bottom" sits the play space just above the hand; "centre" centres it in the room there is. */
     align: string;
-    /** Room kept clear of tiles: under the top edge, at the sides, and between the play space and the hand. */
+    /** Room kept clear of tiles: under the top edge, at the sides, and (at least) between the play space and the hand. */
     marginPx: { top: number; side: number; gap: number };
     /** Room a portrait card and its label take around the card's anchor. */
     cardPx: { halfWidth: number; up: number; down: number };
@@ -57,7 +57,13 @@ export interface LayoutConfig {
   rail: {
     /** How far in front of the camera the rail is, in world units. Nearer than anything in the play space. */
     distance: number;
+    /** Rows the hand is laid in. Two rows of seven let a tile be twice as wide as one row of fourteen. */
+    rows: number;
+    /** Gap between two rows, in pixels. */
+    rowGapPx: number;
     maxTilePx: number;
+    /** The most of the safe height the whole hand may take. On a short screen this, not the width, sets the tile size. */
+    maxHeightFraction: number;
     sidePx: number;
     bottomPx: number;
     tiltDeg: number;
@@ -103,6 +109,9 @@ export interface TilePose {
   visible: boolean;
   /** On the hand rail: x is the slot in tile widths from the rail centre, y is 1 when the tile is selected. */
   rail: boolean;
+  /** On the rail: which row the tile is in, counted up from the bottom, and how many rows the hand is using. */
+  row: number;
+  rows: number;
   x: number;
   y: number;
   z: number;
@@ -124,12 +133,17 @@ export interface TilePose {
 const HALF_PI = Math.PI / 2;
 
 function hiddenPose(): TilePose {
-  return { visible: false, rail: false, x: 0, y: 0, z: 0, rx: 0, ry: 0, scale: 1, shadowX: 0, shadowZ: 0, kind: null, seat: -1, emphasis: 0 };
+  return { visible: false, rail: false, row: 0, rows: 1, x: 0, y: 0, z: 0, rx: 0, ry: 0, scale: 1, shadowX: 0, shadowZ: 0, kind: null, seat: -1, emphasis: 0 };
 }
 
-/** Width of the widest hand the rail must hold: thirteen tiles and a drawn one, in tile widths. */
+/** Tiles in one full row of the hand: fourteen shared between the rows. */
+export function railPerRow(config: LayoutConfig): number {
+  return Math.ceil(14 / Math.max(1, config.rail.rows));
+}
+
+/** Width of the widest row the rail must hold, in tile widths: a full row with the drawn tile standing apart at its end. */
 export function railUnits(config: LayoutConfig): number {
-  return 13 * config.rail.pitch + config.rail.drawnGap + 1;
+  return (railPerRow(config) - 1) * config.rail.pitch + config.rail.drawnGap + 1;
 }
 
 /** How many discards the river has room for. */
@@ -189,17 +203,29 @@ export function layoutTable(model: TableModel, config: LayoutConfig, dims: TileD
 
   // ---------------------------------------------------------------- the player's hand, on the rail
 
+  // Tiles fill rows of railPerRow from the left, in hand order; the last row
+  // is the bottom one. The rows share a left edge and the block is centred.
+  // The drawn tile stands a gap apart from the tile before it.
   const own = model.seats[PLAYER];
   const n = own.concealed.length;
+  const perRow = railPerRow(config);
+  const rowsUsed = Math.max(1, Math.ceil(n / perRow));
   const drawnLast = n > 0 && own.drawnId >= 0 && own.concealed[n - 1].id === own.drawnId;
-  const main = drawnLast ? n - 1 : n;
-  const last = drawnLast ? main * config.rail.pitch + config.rail.drawnGap : (main - 1) * config.rail.pitch;
+  const xs: number[] = [];
+  let widest = 0;
+  for (let i = 0; i < n; i++) {
+    const x = (i % perRow) * config.rail.pitch + (drawnLast && i === n - 1 ? config.rail.drawnGap : 0);
+    xs.push(x);
+    if (x > widest) widest = x;
+  }
   for (let i = 0; i < n; i++) {
     const tile = own.concealed[i];
     const pose = poses[tile.id];
     pose.visible = true;
     pose.rail = true;
-    pose.x = (i < main ? i * config.rail.pitch : last) - last / 2;
+    pose.row = rowsUsed - 1 - Math.floor(i / perRow);
+    pose.rows = rowsUsed;
+    pose.x = xs[i] - widest / 2;
     pose.y = tile.id === selectedId ? 1 : 0;
     pose.z = 0;
     pose.rx = 0;

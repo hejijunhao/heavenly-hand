@@ -4,7 +4,7 @@ import layoutsJson from "../config/layout.json";
 import tilesetJson from "../config/tilesets/first-table-bone.json";
 import { fitCamera } from "../src/render/camera";
 import type { Viewport } from "../src/render/camera";
-import { layoutBounds, layoutRegions, layoutTable, pickOrientation, railUnits, riverCapacity } from "../src/render/layout";
+import { layoutBounds, layoutRegions, layoutTable, pickOrientation, railPerRow, railUnits, riverCapacity } from "../src/render/layout";
 import type { LayoutConfig, LayoutsConfig, Orientation, TilePose } from "../src/render/layout";
 import { PLAYER, TILE_COUNT, applyEvent, createTableModel, locate } from "../src/table/model";
 import type { TableModel } from "../src/table/model";
@@ -64,12 +64,25 @@ function checkLayout(model: TableModel, config: LayoutConfig, label: string): nu
     }
   }
   expect(model.river.length, label + " river").toBeLessThanOrEqual(riverCapacity(config));
-  // The rail: slots a tile apart, centred, never wider than the rail allows.
-  rail.sort((a, b) => a.x - b.x);
-  for (let i = 1; i < rail.length; i++) expect(rail[i].x - rail[i - 1].x, label + " rail").toBeGreaterThanOrEqual(1);
+  // The rail: rows of at most railPerRow, slots a tile apart within a row, the block centred,
+  // no row wider than the rail allows, the rows filled from the top with the last one at the bottom.
   if (rail.length > 0) {
-    expect(rail[0].x + rail[rail.length - 1].x).toBeCloseTo(0, 6);
-    expect(rail[rail.length - 1].x - rail[0].x + 1).toBeLessThanOrEqual(railUnits(config) + 1e-9);
+    const perRow = railPerRow(config);
+    const rowsUsed = Math.ceil(rail.length / perRow);
+    expect(rowsUsed, label + " rail rows").toBeLessThanOrEqual(config.rail.rows);
+    let left = Infinity;
+    let right = -Infinity;
+    for (let row = 0; row < rowsUsed; row++) {
+      const inRow = rail.filter((pose) => pose.row === row).sort((a, b) => a.x - b.x);
+      // The bottom row is the last one and may be short; every row above it is full.
+      expect(inRow.length, label + " rail row " + row).toBe(row === 0 ? rail.length - (rowsUsed - 1) * perRow : perRow);
+      for (let i = 1; i < inRow.length; i++) expect(inRow[i].x - inRow[i - 1].x, label + " rail").toBeGreaterThanOrEqual(1);
+      left = Math.min(left, inRow[0].x);
+      right = Math.max(right, inRow[inRow.length - 1].x);
+      for (const pose of inRow) expect(pose.rows).toBe(rowsUsed);
+    }
+    expect(left + right).toBeCloseTo(0, 6);
+    expect(right - left + 1).toBeLessThanOrEqual(railUnits(config) + 1e-9);
   }
   return onGround.length + rail.length;
 }
@@ -96,7 +109,14 @@ describe("picking a layout", () => {
       }
       // The river holds every discard a hand can leave: 148 tiles less the dead wall, the deal and one.
       expect(riverCapacity(config), name).toBeGreaterThanOrEqual(148 - 15 - 52 + 1);
+      // The rows of the hand hold fourteen tiles between them.
+      expect(railPerRow(config) * config.rail.rows, name).toBeGreaterThanOrEqual(14);
     }
+    // Upright the hand is two rows of seven, which is what lets a tile be twice as wide; sideways it is one row.
+    expect(layouts.portrait.rail.rows).toBe(2);
+    expect(railPerRow(layouts.portrait)).toBe(7);
+    expect(layouts.landscape.rail.rows).toBe(1);
+    expect(railPerRow(layouts.landscape)).toBe(14);
     expect(Object.keys(layouts.portrait).sort()).toEqual(Object.keys(layouts.landscape).sort());
   });
 
@@ -181,6 +201,49 @@ describe("table layout", () => {
     expect(checked).toBeGreaterThan(10);
   });
 
+  it("lays a full hand in hand order: seven above, six below and the drawn tile apart at the end (portrait)", () => {
+    const config = layouts.portrait;
+    const model = createTableModel();
+    for (const event of seededStream(7, 1).view) {
+      applyEvent(model, event);
+      if (event.type !== "intentRequested" || event.context !== "turn") continue;
+      const hand = model.seats[PLAYER].concealed;
+      if (hand.length !== 14 || model.seats[PLAYER].drawnId < 0) continue;
+      const poses = layoutTable(model, config, dims, -1);
+      const top = hand.slice(0, 7).map((tile) => poses[tile.id]);
+      const bottom = hand.slice(7).map((tile) => poses[tile.id]);
+      for (const pose of top) expect(pose.row).toBe(1);
+      for (const pose of bottom) expect(pose.row).toBe(0);
+      // Read left to right, top row then bottom row, the hand is in its sorted order.
+      for (let i = 1; i < 7; i++) expect(top[i].x - top[i - 1].x).toBeCloseTo(config.rail.pitch, 9);
+      for (let i = 1; i < 6; i++) expect(bottom[i].x - bottom[i - 1].x).toBeCloseTo(config.rail.pitch, 9);
+      // The two rows share a left edge, so a column is a column.
+      expect(bottom[0].x).toBeCloseTo(top[0].x, 9);
+      // The drawn tile is the last of the bottom row, a gap further along.
+      expect(bottom[6].x - bottom[5].x).toBeCloseTo(config.rail.pitch + config.rail.drawnGap, 9);
+      return;
+    }
+    throw new Error("the player never held fourteen tiles");
+  });
+
+  it("uses only the bottom row once the hand is short, and one row in landscape always", () => {
+    const model = createTableModel();
+    let short = 0;
+    for (const seed of [1, 7, 42, 2027, 31337]) {
+      for (const event of seededStream(seed, 3).view) {
+        applyEvent(model, event);
+        const hand = model.seats[PLAYER].concealed;
+        if (hand.length === 0) continue;
+        for (const tile of hand) expect(layoutTable(model, layouts.landscape, dims, -1)[tile.id].row).toBe(0);
+        if (hand.length <= 7) {
+          for (const tile of hand) expect(layoutTable(model, layouts.portrait, dims, -1)[tile.id].row).toBe(0);
+          short++;
+        }
+      }
+    }
+    expect(short).toBeGreaterThan(0);
+  });
+
   it("marks the selected tile of the hand and no other", () => {
     const model = createTableModel();
     for (const event of seededStream(7, 1).view) {
@@ -260,12 +323,13 @@ describe("camera fit", () => {
   };
 
   /** Screen bounds of a hand tile at a slot, all eight corners, as the renderer draws it. */
-  const railTileBox = (camera: PerspectiveCamera, fit: ReturnType<typeof fitCamera>, slot: number, view: Viewport): number[] => {
+  const railTileBox = (camera: PerspectiveCamera, fit: ReturnType<typeof fitCamera>, slot: number, view: Viewport, row = 0): number[] => {
     const rail = fit.rail;
     const box = [Infinity, Infinity, -Infinity, -Infinity];
     for (let i = 0; i < 8; i++) {
       const corner = new Vector3(((i & 1) - 0.5) * dims.width, (((i >> 1) & 1) - 0.5) * dims.height, (((i >> 2) & 1) - 0.5) * dims.depth);
       corner.multiplyScalar(rail.scale).applyQuaternion(rail.quaternion).add(rail.origin).addScaledVector(rail.right, slot * rail.scale);
+      corner.addScaledVector(rail.up, row * rail.rowPitch * rail.scale);
       const at = project(camera, corner, view);
       box[0] = Math.min(box[0], at[0]);
       box[1] = Math.min(box[1], at[1]);
@@ -316,14 +380,26 @@ describe("camera fit", () => {
       // The hand: a full hand of fourteen, thickness and tilt included, inside the safe
       // area on every side. This is the check for "the hand overflows the right edge".
       const half = (railUnits(config) - 1) / 2;
+      const topRow = config.rail.rows - 1;
       const left = railTileBox(camera, fit, -half, view);
       const right = railTileBox(camera, fit, half, view);
-      expect(left[0], "left edge of the hand").toBeGreaterThanOrEqual(safe[0] + config.rail.sidePx - 0.5);
-      expect(right[2], "right edge of the hand").toBeLessThanOrEqual(safe[2] - config.rail.sidePx + 0.5);
+      const topLeft = railTileBox(camera, fit, -half, view, topRow);
+      const topRight = railTileBox(camera, fit, half, view, topRow);
+      for (const box of [left, topLeft]) expect(box[0], "left edge of the hand").toBeGreaterThanOrEqual(safe[0] + config.rail.sidePx - 0.5);
+      for (const box of [right, topRight]) expect(box[2], "right edge of the hand").toBeLessThanOrEqual(safe[2] - config.rail.sidePx + 0.5);
       expect(right[3], "bottom of the hand").toBeLessThanOrEqual(safe[3] - config.rail.bottomPx + 0.5);
       expect(left[3]).toBeCloseTo(right[3], 0);
-      expect(left[1], "the hand is below the play space").toBeGreaterThan(rect[3]);
-      expect(fit.handTop).toBeCloseTo(left[1], 0);
+      expect(topLeft[1], "the hand is below the play space").toBeGreaterThan(rect[3]);
+      expect(fit.handTop).toBeCloseTo(topLeft[1], 0);
+      // Two rows do not touch: the row above ends before the row below begins.
+      if (topRow > 0) expect(topLeft[3]).toBeLessThan(left[1]);
+      // The hand takes no more than its share of the height.
+      // (A few pixels over: up close, a tile is drawn slightly larger than its nominal size.)
+      expect(safe[3] - fit.handTop).toBeLessThanOrEqual((safe[3] - safe[1]) * config.rail.maxHeightFraction + config.rail.bottomPx + 5);
+      // Between the play space and the hand there is room for the enlarged tile, where it is shown above the rows.
+      if (config.rail.selectGapPx >= 0) {
+        expect(fit.handTop - rect[3]).toBeGreaterThanOrEqual(config.rail.selectGapPx + fit.rail.tilePx * dims.height * config.rail.selectScale);
+      }
       expect((left[0] + right[2]) / 2).toBeCloseTo((safe[0] + safe[2]) / 2, 0);
       // The rail is nearer the camera than anything in the play space.
       expect(fit.rail.origin.distanceTo(camera.position)).toBeLessThan(camera.position.y);
@@ -331,7 +407,7 @@ describe("camera fit", () => {
       expect(left[2] - left[0]).toBeGreaterThanOrEqual(fit.rail.tilePx);
       expect(left[3] - left[1]).toBeGreaterThan(left[2] - left[0]);
       expect(fit.rail.tilePx).toBeLessThanOrEqual(config.rail.maxTilePx);
-      expect(fit.rail.tilePx).toBeGreaterThanOrEqual(orientation === "portrait" ? 24 : 38);
+      expect(fit.rail.tilePx).toBeGreaterThanOrEqual(38);
 
       // A selected tile is shown larger, and stays on screen wherever it is in the hand.
       expect(fit.rail.selectScale).toBeGreaterThan(1);
@@ -340,17 +416,46 @@ describe("camera fit", () => {
     });
   }
 
-  it("makes the hand about 27 px a tile at 390 x 844, and a selected tile twice that, above the row", () => {
-    const fit = fitCamera(new PerspectiveCamera(), layouts.portrait, dims, phones[0].view);
-    expect(fit.rail.tilePx).toBeGreaterThan(25);
-    expect(fit.rail.tilePx).toBeLessThan(29);
-    expect(fit.rail.selectScale).toBe(2);
-    // The enlarged tile clears the row: its bottom edge is above the top of a resting tile.
-    expect(fit.rail.selectLift - (dims.height * fit.rail.selectScale) / 2).toBeGreaterThan(dims.height / 2);
+  it("makes the portrait hand as large as the width allows: about 52 px a tile at 390 x 844, up from 27", () => {
+    const config = layouts.portrait;
+    const fit = fitCamera(new PerspectiveCamera(), config, dims, phones[0].view);
+    // Seven tiles and the gap before the drawn one fill the safe width.
+    const widthAllows = (390 - 2 * config.rail.sidePx) / railUnits(config);
+    expect(widthAllows).toBeGreaterThan(52);
+    expect(fit.rail.tilePx).toBeGreaterThan(50);
+    expect(fit.rail.tilePx).toBeLessThanOrEqual(widthAllows);
+    expect(widthAllows - fit.rail.tilePx, "within a pixel of what the width allows").toBeLessThan(1.5);
+    // One row of fourteen would be this wide at most: the size before.
+    const oneRow = (390 - 2 * config.rail.sidePx) / (13 * config.rail.pitch + config.rail.drawnGap + 1);
+    expect(oneRow).toBeLessThan(28);
+    expect(fit.rail.tilePx).toBeGreaterThan(oneRow * 1.9);
   });
 
-  it("looks from lower than it did: under 55 degrees in portrait and under 45 in landscape", () => {
-    expect(layouts.portrait.camera.pitch).toBeLessThanOrEqual(55);
+  it("still shows a selected tile larger, above the whole hand", () => {
+    const fit = fitCamera(new PerspectiveCamera(), layouts.portrait, dims, phones[0].view);
+    expect(fit.rail.selectScale).toBeGreaterThanOrEqual(1.4);
+    // The enlarged tile clears the row it is shown above: its bottom edge is above the top of a resting tile.
+    expect(fit.rail.selectLift - (dims.height * fit.rail.selectScale) / 2).toBeGreaterThan(dims.height / 2);
+    expect(fit.rail.rowPitch).toBeGreaterThan(dims.height);
+  });
+
+  it("keeps discards readable with the larger hand: a river tile is 24 px or more at 390 x 844 and 18 or more on a small phone", () => {
+    const width = (view: Viewport): number => {
+      const config = layouts[pickOrientation(layouts, view.width, view.height)];
+      const camera = new PerspectiveCamera();
+      fitCamera(camera, config, dims, view);
+      // The far row is the smallest.
+      const a = project(camera, new Vector3(config.river.x - 0.5, dims.depth, config.river.z), view);
+      const b = project(camera, new Vector3(config.river.x + 0.5, dims.depth, config.river.z), view);
+      return b[0] - a[0];
+    };
+    expect(width(phones[0].view)).toBeGreaterThanOrEqual(24);
+    expect(width({ width: 360, height: 640, insetTop: 0, insetRight: 0, insetBottom: 0, insetLeft: 0 })).toBeGreaterThanOrEqual(18);
+    expect(width(phones[4].view)).toBeGreaterThanOrEqual(20);
+  });
+
+  it("looks from lower than it did: 50 degrees or under in portrait and 45 or under in landscape", () => {
+    expect(layouts.portrait.camera.pitch).toBeLessThanOrEqual(50);
     expect(layouts.landscape.camera.pitch).toBeLessThanOrEqual(45);
     expect(layouts.landscape.camera.pitch).toBeGreaterThanOrEqual(30);
   });

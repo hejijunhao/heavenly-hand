@@ -329,18 +329,18 @@ export function createTiles(tileset: Tileset, atlas: TileAtlas, atlasTexture: Te
         let targetScale = pose.scale;
         state.onRail = pose.rail;
         if (pose.rail) {
-          state.slot.copy(rail.origin).addScaledVector(rail.right, pose.x * rail.scale);
+          state.slot.copy(rail.origin).addScaledVector(rail.right, pose.x * rail.scale).addScaledVector(rail.up, pose.row * rail.rowPitch * rail.scale);
           state.slotScale = rail.scale;
           targetPosition.copy(state.slot);
           targetScale = rail.scale;
           if (pose.y > 0) {
-            // Selected: shown larger, above the row, brought in from the screen edge if need be.
+            // Selected: shown larger, above the top row of the hand, brought in from the screen edge if need be.
             const x = Math.max(-rail.selectReach, Math.min(rail.selectReach, pose.x));
             targetScale = rail.scale * rail.selectScale;
             targetPosition
               .copy(rail.origin)
               .addScaledVector(rail.right, x * rail.scale)
-              .addScaledVector(rail.up, rail.selectLift * rail.scale)
+              .addScaledVector(rail.up, ((pose.rows - 1) * rail.rowPitch + rail.selectLift) * rail.scale)
               .addScaledVector(rail.toCamera, 0.5 * rail.scale);
           }
           targetQuaternion.copy(rail.quaternion);

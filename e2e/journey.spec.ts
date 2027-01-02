@@ -64,13 +64,27 @@ async function centreOf(page: Page, tileId: number): Promise<{ x: number; y: num
   return { x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2 };
 }
 
+// Touches on the canvas are sent with their own timestamps, 20 ms apart, the
+// way a finger produces them. Without that the time between two synthetic
+// events is however long this machine took to draw a frame, and on a loaded
+// box with software rendering a flick can appear to take over a second.
+
+/** A finger goes down on a point and lifts. */
+async function tapAt(cdp: CDPSession, x: number, y: number): Promise<void> {
+  const t = Date.now() / 1000;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x, y: y }], timestamp: t });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: t + 0.06 });
+}
+
 /** A finger goes down on a point, moves up and lifts. */
 async function flickUp(cdp: CDPSession, x: number, y: number): Promise<void> {
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x, y: y }] });
+  let t = Date.now() / 1000;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x, y: y }], timestamp: t });
   for (const rise of [12, 28, 46, 64]) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 2, y: y - rise }] });
+    t += 0.02;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 2, y: y - rise }], timestamp: t });
   }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: t + 0.02 });
 }
 
 /** The box of a button once its pop-in has finished: the size the player actually presses. */
@@ -117,13 +131,13 @@ async function playHandByTouch(page: Page, cdp: CDPSession): Promise<{ taps: num
       const id = suggestion.tileId as number;
       const at = await centreOf(page, id);
       if (turn % 2 === 0) {
-        await page.touchscreen.tap(at.x, at.y);
+        await tapAt(cdp, at.x, at.y);
         await expect.poll(() => page.evaluate(() => window.__hh.selected)).toBe(id);
         const lifted = await centreOf(page, id);
         expect(lifted.y, "a selected tile lifts").toBeLessThan(at.y - 4);
         // The second tap goes on the enlarged tile one time and on its place in the row the next.
-        if (done.taps % 2 === 0) await page.touchscreen.tap(lifted.x, lifted.y);
-        else await page.touchscreen.tap(at.x, at.y);
+        if (done.taps % 2 === 0) await tapAt(cdp, lifted.x, lifted.y);
+        else await tapAt(cdp, at.x, at.y);
         done.taps++;
       } else {
         await flickUp(cdp, at.x, at.y);
@@ -391,7 +405,8 @@ test.describe("Heavenly Hand on a phone, touch", () => {
     expect(next[await page.evaluate(() => window.__hh.model.dealer)]).toBe("E");
   });
 
-  test("the selected tile is shown larger above the hand, and the hand never leaves the screen", async ({ page }) => {
+  test("the selected tile is shown larger above the hand, and the hand never leaves the screen", async ({ page, context }) => {
+    const cdp = await context.newCDPSession(page);
     await page.goto("/?scene=deal&" + FAST);
     await ready(page);
     await waiting(page);
@@ -405,17 +420,28 @@ test.describe("Heavenly Hand on a phone, touch", () => {
       expect(rect[3], "bottom edge").toBeLessThanOrEqual(view.height);
       expect(rect[3] - rect[1], "taller than wide").toBeGreaterThan(rect[2] - rect[0]);
     }
+    // A hand tile is a real touch target in both orientations. Upright it is two rows of seven.
     const width = rects[0][2] - rects[0][0];
+    expect(width).toBeGreaterThanOrEqual(upright(page) ? 48 : 40);
+    const handTop = Math.min(...rects.map((rect) => rect[1]));
+    const rowTops = new Set(rects.map((rect) => Math.round(rect[1] / 4)));
+    expect(rowTops.size).toBe(upright(page) ? 2 : 1);
     if (upright(page)) {
-      expect(width).toBeGreaterThan(24);
-      expect(width).toBeLessThan(34);
-    } else {
-      expect(width).toBeGreaterThanOrEqual(40);
+      expect(rects.filter((rect) => rect[1] < handTop + 10)).toHaveLength(7);
+      // No tile lies on another.
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          const a = rects[i];
+          const b = rects[j];
+          const apart = a[2] <= b[0] + 4 || b[2] <= a[0] + 4 || a[3] <= b[1] + 4 || b[3] <= a[1] + 4;
+          expect(apart, "tiles " + i + " and " + j).toBe(true);
+        }
+      }
     }
     // The first, a middle and the last tile: each is shown larger and whole, above its place in the row.
     for (const index of [0, 6, 13]) {
       const rest = rects[index];
-      await page.touchscreen.tap((rest[0] + rest[2]) / 2, (rest[1] + rest[3]) / 2);
+      await tapAt(cdp, (rest[0] + rest[2]) / 2, (rest[1] + rest[3]) / 2);
       await expect.poll(() => page.evaluate(() => window.__hh.selected)).toBe(ids[index]);
       const shown = (await page.evaluate((id) => window.__hh.tileRect(id), ids[index])) as number[];
       expect(shown[0]).toBeGreaterThanOrEqual(0);
@@ -423,12 +449,12 @@ test.describe("Heavenly Hand on a phone, touch", () => {
       expect(shown[1]).toBeLessThan(rest[1]);
       expect(shown[2] - shown[0]).toBeGreaterThan((rest[2] - rest[0]) * 1.08);
       if (upright(page)) {
-        expect(shown[2] - shown[0], "about twice the size").toBeGreaterThan((rest[2] - rest[0]) * 1.7);
-        expect(shown[3], "clear of the row").toBeLessThanOrEqual(rest[1] + 2);
+        expect(shown[2] - shown[0], "half as large again").toBeGreaterThan((rest[2] - rest[0]) * 1.35);
+        expect(shown[3], "above the whole hand").toBeLessThanOrEqual(handTop + 2);
       }
     }
     // A tap away from the hand puts the tile back.
-    await page.touchscreen.tap(view.width / 2, view.height * 0.45);
+    await tapAt(cdp, view.width / 2, view.height * 0.45);
     await expect.poll(() => page.evaluate(() => window.__hh.selected)).toBe(-1);
     expect(await page.evaluate(() => window.__hh.model.seats[0].concealed.length)).toBe(14);
   });

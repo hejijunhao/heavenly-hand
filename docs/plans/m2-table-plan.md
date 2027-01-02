@@ -67,10 +67,10 @@ session (core state) ── seat-0 view events ──► pacer ──► table m
 | Discards | One river in the middle: every discard in the order thrown, in rows, whoever threw it. A claimed tile leaves it. The last discard is marked | A Singapore table has one pool, and one grid lets the tiles be about 30 px in portrait. **Who threw a tile is not shown once it lands: for Phil at the review** |
 | The wall and the opponents' hands | Not drawn. The HUD has the wall count and each card its seat's tile count. An opponent's tile appears from its card | "Walls minimal or implied" |
 | Face-up tiles | All read upright to the player, whoever owns them | Readability |
-| Own hand | On a rail a short fixed distance in front of the camera, its tiles scaled to a set size on screen: about 27 px in portrait, about 50 in landscape. Same mesh, same draw call | Fourteen tiles across 390 px |
-| Selecting | A tap lifts the tile out of the row and shows it twice the size above the hand (portrait), or lifts it in place a little larger (landscape). A second tap on it or on its place, or a flick up, discards | Phil's review: a preview above the hand |
+| Own hand | On a rail a short fixed distance in front of the camera, its tiles scaled to a set size on screen. Portrait: two rows of seven at about 52 px (first built as one row at 27 px; Nova's follow-up asked for the largest the width allows). Landscape: one row at about 50 px. Same mesh, same draw call | Seven across 390 px is twice fourteen across |
+| Selecting | A tap lifts the tile out of its row and shows it half as large again above the hand (portrait), or lifts it in place a little larger (landscape). A second tap on it or on its place, or a flick up, discards | Phil's review: a preview above the hand |
 | Melds and bonus tiles | Each seat has a zone by its card where they are set down left to right, wrapping into rows, at four fifths size. The player's are just above the hand | One rule for four seats and two orientations |
-| Camera | Lower than a top-down view: 50 degrees below the horizontal in portrait, 44 in landscape. It is pulled back until the play space and the cards fit the room the hand leaves | Phil's review: "lower, more cinematic" |
+| Camera | Lower than a top-down view: 48 degrees below the horizontal in portrait, 44 in landscape. It is pulled back until the play space and the cards fit the room the hand leaves | Phil's review: "lower, more cinematic" |
 | Tile geometry | Rounded box, 2 bevel segments, 300 triangles (44,400 for the set). Segments are tileset data | One bevel segment (108 triangles) shows facets on the hand rail. The art note says "roughly 100 to 200"; the budget that matters is draw calls. Listed as a deviation |
 | Tile shading | One small custom shader on the instanced mesh: atlas face and back, two-tone edge, wrapped sun, sky and ground fill, a blurred environment image for the highlight, a fresnel rim and an amber edge glow. Every number is theme or tileset data | No clearcoat, cheap on mobile, and the parameters port |
 | Environment image | Drawn at load from theme numbers (sky, horizon, ground, sun) on a 256 x 128 canvas | Costs no download; a port redraws it from the same numbers |
@@ -161,8 +161,8 @@ Every line of "M2 acceptance" in the spec, each mapped to a test or a script in 
 | `config/table.json` | `config/layout.json`, with a `portrait` and a `landscape` layout of the same shape |
 | A discard block per seat | One river in the middle |
 | Opponents' hands as rows of standing tiles | Not drawn; a tile count on each card |
-| Hand tiles about 50 px, lifted when selected | About 27 px in portrait, and a selected tile is shown twice the size above the row |
-| Camera 52 degrees below the horizontal | 50 in portrait, 44 in landscape |
+| Hand tiles about 50 px, lifted when selected | Portrait: two rows of seven at about 52 px, and a selected tile is shown larger above the hand |
+| Camera 52 degrees below the horizontal | 48 in portrait, 44 in landscape |
 | Portrait cards placed by CSS | Placed where the scene says each seat is, so a tile appears from its card |
 | The claim scene was dealt by the seat on the left, so the player was South there and East in the other two | The player is East in all three scenes |
 | Journey at 844 x 390 | The same journey at 390 x 844 and at 844 x 390, single worker |
@@ -172,3 +172,10 @@ The three fixes asked for:
 1. **The hand overflowing the right edge in landscape.** A tile off to the side of the view shows its edge face, so a hand is wider on screen than its slots add up to. The rail was sized from the slots alone. It is now measured as drawn, thickness and tilt included, and shrunk until it is inside the safe area; `tests/layout.test.ts` checks a full hand of fourteen at nine phone sizes, and the journey checks it on screen in both orientations.
 2. **Seat winds changing within a hand.** No event moves the dealer within a hand: it is set once, by `handStarted`. What changed between the screenshots was the scene: the claim scene was a different game from the deal and win scenes, dealt by the seat on the left, and all three say "Hand 1". All three scenes now have the player as East. Pinned by three tests: the model's dealer is fixed between two `handStarted` events over every stream; every scene deals from seat 0; and the journey reads the wind labels on every turn of a whole hand.
 3. **A lower camera.** As in the table above.
+
+## 8. Follow-up: the build targets and the hand size
+
+Nova, 2 Jan 2027, after the portrait rework:
+
+- The FF screen concepts Phil OK'd are in `docs/art/targets/` and are named the v1 build targets in `docs/art-direction.md`, section 9. **The polish pass toward them is a later change and was not started.**
+- The portrait hand was too small at 27 px a tile. It is now two rows of seven at about 52 px at 390 x 844, which is what the width allows. Overlapping neighbours in one row was measured and set aside: a tenth of overlap gains 3 px and covers the edge of every face. Tap-to-lift is kept: the tile leaves its row and is shown half as large again above the hand. Landscape is unchanged at one row. On a short screen the hand is held to 18 percent of the height.
