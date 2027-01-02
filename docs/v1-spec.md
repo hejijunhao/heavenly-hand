@@ -51,56 +51,77 @@ TypeScript, Vite, Three.js (`WebGLRenderer`; WebGPU later only if it earns it), 
                                           ►  tests, window.__hh
 ```
 
-Supporting folders (*proposed*):
+Supporting folders:
 
 | Folder | Holds |
 | --- | --- |
-| `config/` | JSON: rules and tai table, AI profiles, feel (timings, camera, VFX), themes |
-| `tests/scenarios/` | Language-neutral golden scenarios (JSON) |
-| `assets/` | Source art: tile face SVG, exported atlas PNG, textures, portrait crops, later glTF |
-| `e2e/` | The Playwright journey |
+| `config/` | JSON: rules and tai table (`rules/sg-v1.json`), AI weights and profiles (`ai.json`). Feel (timings, camera, VFX) and themes join it in M2 and M3. Field notes are in `config/README.md` |
+| `src/data/` | Loads `config/` into the catalog that core is handed. Core itself reads no files |
+| `src/headless/` | Transcript, play loop, scenario runner and the `pnpm play` command line (M1) |
+| `tests/` | Vitest suites. `tests/scenarios/` holds the language-neutral golden scenarios (JSON) |
+| `scripts/` | The scenario recorder and AI statistics |
+| `assets/` | Source art: tile face SVG, exported atlas PNG, textures, portrait crops, later glTF (*from M2*) |
+| `e2e/` | The Playwright journey (*from M2*) |
 
-## 5. Rules baseline (*proposed where Nova's brief is silent*)
+## 5. Rules baseline
 
-Singapore rules. The tai table and every number below live in `config/`, not in code.
+Singapore rules. The tai table and every number below live in `config/rules/sg-v1.json`, not in code. Where Nova's brief was silent, the choice made in M1 is marked *M1* and can be changed in config or overruled.
 
 - **Tiles:** 148. 136 playing tiles (three suits of nine, four winds, three dragons, four of each) plus 12 bonus tiles (four flowers, four seasons, four animals).
-- **Deal:** thirteen tiles each. The dealer draws a fourteenth to start.
-- **Bonus tiles:** a flower, season or animal is set aside face up and replaced from the back of the wall, immediately and automatically.
+- **Deal:** thirteen tiles each, in the traditional pattern: three passes of four tiles starting with the dealer, then one each (*M1*). The dealer draws a fourteenth to start.
+- **Bonus tiles:** a flower, season or animal is set aside face up and replaced from the back of the wall, immediately and automatically. A replacement that is itself a bonus tile is replaced again.
 - **Turn order:** East, South, West, North.
 - **Chow** only from the seat to your left. **Pong** and **kong** from anyone.
-- **Kong:** exposed (from a discard), concealed (four in hand) and added (fourth tile onto an exposed pong). Each takes a replacement tile from the back.
+- **Kong:** exposed (from a discard), concealed (four in hand) and added (fourth tile onto an exposed pong). Each takes a replacement tile from the back. Concealed and added kongs are declared straight after a draw, not straight after a chow or pong (*M1*). No kong is offered when there is no replacement tile left (*M1*).
 - **Claim priority:** win, then pong or kong, then chow. If two seats can win on one discard, the nearer in turn order wins.
-- **Winning hand:** four sets and a pair, with at least **one tai**. Special hands (such as Thirteen Wonders) are not in M1.
+- **Winning hand:** four sets and a pair, with at least **one tai**. Special hands (such as Thirteen Wonders) are not in M1. A hand that can be read in more than one way is scored the way that gives the most tai.
 - **Tai cap:** five.
-- **The shooter pays** for a win on a discard. On a self-drawn win all three pay.
-- **Draw:** the hand is drawn when fifteen tiles remain.
-- **Deal:** East keeps the deal on an East win or a draw. Otherwise it passes to the next seat. A round ends when the deal has passed four times.
-- **Scoring:** a running points total per seat for the session, shown at the end of each hand. It is a score, not a currency.
+- **The shooter pays** for a win on a discard. On a self-drawn win all three pay. A win on a replacement tile is paid like a self-drawn win.
+- **Payment scale** (*M1*): points double with each tai, 1, 2, 4, 8, 16 for one to five tai. The shooter pays four times the points. On a self-drawn win each of the three pays twice the points.
+- **Draw:** the hand is drawn when fifteen tiles remain. If a bonus tile turns up then and cannot be replaced, it is still set aside and the hand is drawn (*M1*).
+- **Deal:** East keeps the deal on an East win or a draw. Otherwise it passes to the next seat. A round ends when the deal has passed four times. v1 plays one round, the East round (`rounds: 1`).
+- **Scoring:** a running points total per seat for the session, shown at the end of each hand. Totals always sum to zero. It is a score, not a currency.
 
-**Starter tai table** (*proposed*; correct it in config as needed):
+**Starter tai table** (*proposed*; correct it in config as needed). The rule id is what appears in `scored.items`:
 
-| Rule | Tai |
-| --- | --- |
-| Each flower or season matching your seat | 1 |
-| Each animal | 1 |
-| Pong or kong of a dragon | 1 each |
-| Pong or kong of your seat wind | 1 |
-| Pong or kong of the prevailing wind | 1 |
-| Win on a replacement tile | 1 |
-| All pongs (碰碰胡) | 2 |
-| Half flush (one suit plus honours) | 2 |
-| Full flush (one suit only) | 4 |
+| Rule | Rule id | Tai |
+| --- | --- | --- |
+| Each flower or season matching your seat | `seatFlower` | 1 |
+| Each animal | `animal` | 1 |
+| Pong or kong of a dragon | `dragonPong` | 1 each |
+| Pong or kong of your seat wind | `seatWind` | 1 |
+| Pong or kong of the prevailing wind | `prevailingWind` | 1 |
+| Win on a replacement tile | `replacementWin` | 1 |
+| All pongs (碰碰胡) | `allPongs` | 2 |
+| Half flush (one suit plus honours) | `halfFlush` | 2 |
+| Full flush (one suit only) | `fullFlush` | 4 |
+
+Rules stack. A pong of East by the East seat in the East round is two tai. An all-honours hand counts as all pongs, not as a flush.
 
 Not in v1: instant payments during a hand (animal pairs, kongs), robbing a kong, and region house rules.
 
 ## 6. AI v1
 
 - Shanten-based discard choice plus sensible claim logic.
-- Three difficulty knobs, in config. *Proposed* knobs: **defence** (how much a discard's danger counts), **speed over value** (take the fast cheap win or hold for tai) and **claim appetite** (how readily it calls). If "three knobs" was meant as three difficulty levels, the same three parameters give three presets.
-- Character play styles are presets of those knobs. The default opponents and their presets are in [lore/cast.md](lore/cast.md).
-- The AI sees only what a player in its seat could see.
-- AI evaluation uses integers and fixed tie-breaks so that it is deterministic across languages.
+- **Three knobs**, each an integer from 0 to 100, in `config/ai.json`:
+  - **`defence`**: how much a discard's danger counts against it. At 0 the AI plays its own hand only. From about 90 up it will break a ready hand rather than throw a live middle tile at a seat that shows a strong threat: three melds down, or two melds late in the hand, with tai on show. Against anything less, a ready hand keeps pushing at any setting; a hand that is far from ready folds much sooner.
+  - **`speedOverValue`**: at 100 it takes the shortest road to any winning hand. Toward 0 it leans harder toward flushes and all pongs, accepting a slower hand for more tai.
+  - **`claimAppetite`**: how readily it calls a discard. At 100 it calls anything that shortens the hand. Near 0 it calls only a tile that both makes the hand ready and secures its one tai, and only once some of the wall has gone (at 0, about three quarters of it). One of the two is not enough at a low appetite, however late it is.
+- If "three knobs" was meant as three difficulty levels, the same three parameters give three presets.
+- Character play styles are presets of those knobs. The default opponents and their presets are in [lore/cast.md](lore/cast.md): `ah-ma`, `pak-rahim` and `kai`, plus a neutral `balanced`.
+- The AI sees only what a player in its seat could see. It is handed a view built for its seat, never core's state.
+- AI evaluation uses integers and fixed tie-breaks so that it is deterministic across languages. It uses no random numbers.
+
+How it thinks (M1):
+
+- **The one-tai minimum shapes everything.** A hand is costed along several routes to a hand that can actually be declared: the standard hand (free only if tai is already certain from bonus tiles or a value-honour set, otherwise charged a "hope" penalty), a pong of a held pair of dragons or winds that score, all pongs, a half flush, a full flush. The cheapest route is the plan.
+- **Discards** are scored by the cost of the hand left behind, the number of unseen tiles that would improve it, and the danger of the tile times `defence`.
+- **Danger** comes from what is visible: a tile a seat has just let go is safe against that seat; tiles it let go a turn or two ago are probably safe; a seat with melds down, or deep into the hand, is a bigger threat; a seat showing no tai at all is a smaller one.
+- **Push or fold.** Danger is discounted for a hand that is ready or nearly so, which has something to lose by folding. The discount does not apply against a seat whose threat has reached `threatStrong`: there the danger counts in full and more, whatever the hand.
+- **Claims** are taken when they bring the hand closer and `claimAppetite` plus urgency reaches `claimThreshold` (100). Urgency is up to 40 for how much of the wall has gone, plus 30 if the call makes the hand ready, plus 40 if it secures the tai. An exposed kong has a lower threshold, since it costs no discard.
+- One `claimAppetite` covers chows and pongs alike. A character who pongs eagerly but seldom chows (Pak Rahim, in the cast notes) gets that only indirectly, from a low `speedOverValue` steering him toward all pongs and flushes.
+
+The shared tuning numbers (`weights` in `config/ai.json`) are described in `config/README.md`. `pnpm ai:stats` measures win, deal-in and claim rates over seeded hands.
 
 ## 7. Mobile-first
 
@@ -235,6 +256,8 @@ Capacitor wrappers for iOS and Android. Rigged 3D characters through Blender and
 ## 14. Open questions
 
 - Tile backs: honey bamboo as written, or green as in the approved concept images? (See [art-direction.md](art-direction.md), section 3.)
-- The starter tai table and the payment scale.
-- Whether "three difficulty knobs" means three parameters or three levels.
+- The starter tai table and the payment scale. M1 ships the table above and the doubling scale in section 5. Both are config.
+- Whether "three difficulty knobs" means three parameters or three levels. M1 builds three parameters; levels would be further presets.
+- Balance between the three characters. They play differently and measurably so, and Ah Ma deals in least, but her concealed, defensive style scores worst over many hands. That is a tuning pass in `config/ai.json`, not a code change.
+- Whether the AI needs a fourth knob to tell pongs from chows, so that Pak Rahim's "pongs eagerly, seldom chows" can be set directly.
 - Font licences for the commercial faces. v1 uses the free stand-ins.

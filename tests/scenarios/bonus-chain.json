@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "name": "bonus-chain",
+  "description": "South is dealt a flower and an animal. The flower's replacement is a season, whose replacement is another animal, and so on: four bonus tiles set aside before play starts. East then draws a flower on its first turn.",
+  "config": {"rules":"sg-v1","seed":1,"seats":[{"controller":"scripted"},{"controller":"scripted"},{"controller":"scripted"},{"controller":"scripted"}],"firstDealer":0,"maxHands":1},
+  "wall": [
+    "C1", "C4", "C7", "D1", "C2", "C5", "C8", "D2", "C3", "C6", "C9", "D3", "C1", "C4", "C7", "D1",
+    "D4", "D7", "B1", "B4", "D5", "D8", "B2", "B5", "D6", "D9", "B3", "B6", "D4", "D7", "B1", "B4",
+    "B7", "HE", "HS", "HW", "B8", "HE", "HS", "F1", "B9", "HE", "HS", "HW", "B7", "HZ", "HF", "HB",
+    "HN", "AP", "HN", "HE", "F4", "D9", "C1", "C1", "C2", "C2", "C2", "C3", "C3", "C3", "C4", "C4",
+    "C5", "C5", "C5", "C6", "C6", "C6", "C7", "C7", "C8", "C8", "C8", "C9", "C9", "C9", "D1", "D1",
+    "D2", "D2", "D2", "D3", "D3", "D3", "D4", "D4", "D5", "D5", "D5", "D6", "D6", "D6", "D7", "D7",
+    "D8", "D8", "D8", "D9", "D9", "B1", "B1", "B2", "B2", "B2", "B3", "B3", "B3", "B4", "B4", "B5",
+    "B5", "B5", "B6", "B6", "B6", "B7", "B7", "B8", "B8", "B8", "B9", "B9", "HS", "HW", "HN", "HZ",
+    "HZ", "HZ", "HF", "HF", "HF", "HB", "HB", "HB", "F2", "F3", "S1", "S3", "S4", "AC", "AR", "B9",
+    "HN", "HW", "AM", "S2"
+  ],
+  "intents": [
+    {"type":"discard","seat":0,"tileId":143}
+  ],
+  "expect": {
+    "events": [
+      {"seq":0,"type":"gameStarted","rules":"sg-v1","seed":1,"seats":[{"seat":0,"controller":"scripted","profile":null},{"seat":1,"controller":"scripted","profile":null},{"seat":2,"controller":"scripted","profile":null},{"seat":3,"controller":"scripted","profile":null}]},
+      {"seq":1,"type":"handStarted","hand":0,"roundWind":"E","dealer":0,"dealerStreak":0,"wallSize":148,"deadWall":15},
+      {"seq":2,"type":"dealt","hands":[[{"id":0,"kind":"C1"},{"id":1,"kind":"C4"},{"id":2,"kind":"C7"},{"id":3,"kind":"D1"},{"id":16,"kind":"D4"},{"id":17,"kind":"D7"},{"id":18,"kind":"B1"},{"id":19,"kind":"B4"},{"id":32,"kind":"B7"},{"id":33,"kind":"HE"},{"id":34,"kind":"HS"},{"id":35,"kind":"HW"},{"id":48,"kind":"HN"}],[{"id":4,"kind":"C2"},{"id":5,"kind":"C5"},{"id":6,"kind":"C8"},{"id":7,"kind":"D2"},{"id":20,"kind":"D5"},{"id":21,"kind":"D8"},{"id":22,"kind":"B2"},{"id":23,"kind":"B5"},{"id":36,"kind":"B8"},{"id":37,"kind":"HE"},{"id":38,"kind":"HS"},{"id":39,"kind":"F1"},{"id":49,"kind":"AP"}],[{"id":8,"kind":"C3"},{"id":9,"kind":"C6"},{"id":10,"kind":"C9"},{"id":11,"kind":"D3"},{"id":24,"kind":"D6"},{"id":25,"kind":"D9"},{"id":26,"kind":"B3"},{"id":27,"kind":"B6"},{"id":40,"kind":"B9"},{"id":41,"kind":"HE"},{"id":42,"kind":"HS"},{"id":43,"kind":"HW"},{"id":50,"kind":"HN"}],[{"id":12,"kind":"C1"},{"id":13,"kind":"C4"},{"id":14,"kind":"C7"},{"id":15,"kind":"D1"},{"id":28,"kind":"D4"},{"id":29,"kind":"D7"},{"id":30,"kind":"B1"},{"id":31,"kind":"B4"},{"id":44,"kind":"B7"},{"id":45,"kind":"HZ"},{"id":46,"kind":"HF"},{"id":47,"kind":"HB"},{"id":51,"kind":"HE"}]]},
+      {"seq":3,"type":"flower","seat":1,"tile":{"id":39,"kind":"F1"}},
+      {"seq":4,"type":"drew","seat":1,"tile":{"id":147,"kind":"S2"},"from":"back","reason":"flower","wallLeft":80},
+      {"seq":5,"type":"flower","seat":1,"tile":{"id":147,"kind":"S2"}},
+      {"seq":6,"type":"drew","seat":1,"tile":{"id":146,"kind":"AM"},"from":"back","reason":"flower","wallLeft":79},
+      {"seq":7,"type":"flower","seat":1,"tile":{"id":146,"kind":"AM"}},
+      {"seq":8,"type":"drew","seat":1,"tile":{"id":145,"kind":"HW"},"from":"back","reason":"flower","wallLeft":78},
+      {"seq":9,"type":"flower","seat":1,"tile":{"id":49,"kind":"AP"}},
+      {"seq":10,"type":"drew","seat":1,"tile":{"id":144,"kind":"HN"},"from":"back","reason":"flower","wallLeft":77},
+      {"seq":11,"type":"drew","seat":0,"tile":{"id":52,"kind":"F4"},"from":"front","reason":"turn","wallLeft":76},
+      {"seq":12,"type":"flower","seat":0,"tile":{"id":52,"kind":"F4"}},
+      {"seq":13,"type":"drew","seat":0,"tile":{"id":143,"kind":"B9"},"from":"back","reason":"flower","wallLeft":75},
+      {"seq":14,"type":"intentRequested","seat":0,"context":"turn","tile":null,"options":[{"type":"discard","seat":0,"tileId":0},{"type":"discard","seat":0,"tileId":1},{"type":"discard","seat":0,"tileId":2},{"type":"discard","seat":0,"tileId":3},{"type":"discard","seat":0,"tileId":16},{"type":"discard","seat":0,"tileId":17},{"type":"discard","seat":0,"tileId":18},{"type":"discard","seat":0,"tileId":19},{"type":"discard","seat":0,"tileId":32},{"type":"discard","seat":0,"tileId":143},{"type":"discard","seat":0,"tileId":33},{"type":"discard","seat":0,"tileId":34},{"type":"discard","seat":0,"tileId":35},{"type":"discard","seat":0,"tileId":48}]},
+      {"seq":15,"type":"discarded","seat":0,"tile":{"id":143,"kind":"B9"},"wallLeft":75},
+      {"seq":16,"type":"drew","seat":1,"tile":{"id":53,"kind":"D9"},"from":"front","reason":"turn","wallLeft":74},
+      {"seq":17,"type":"intentRequested","seat":1,"context":"turn","tile":null,"options":[{"type":"discard","seat":1,"tileId":4},{"type":"discard","seat":1,"tileId":5},{"type":"discard","seat":1,"tileId":6},{"type":"discard","seat":1,"tileId":7},{"type":"discard","seat":1,"tileId":20},{"type":"discard","seat":1,"tileId":21},{"type":"discard","seat":1,"tileId":53},{"type":"discard","seat":1,"tileId":22},{"type":"discard","seat":1,"tileId":23},{"type":"discard","seat":1,"tileId":36},{"type":"discard","seat":1,"tileId":37},{"type":"discard","seat":1,"tileId":38},{"type":"discard","seat":1,"tileId":145},{"type":"discard","seat":1,"tileId":144}]}
+    ],
+    "scores": [0,0,0,0]
+  }
+}

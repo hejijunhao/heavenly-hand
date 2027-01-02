@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "name": "claim-pong",
+  "description": "East throws C3. West holds a pair and pongs it, skipping South's turn. West discards and North draws.",
+  "config": {"rules":"sg-v1","seed":1,"seats":[{"controller":"scripted"},{"controller":"scripted"},{"controller":"scripted"},{"controller":"scripted"}],"firstDealer":0,"maxHands":1},
+  "wall": [
+    "C1", "C4", "C7", "D1", "C2", "C5", "C8", "D2", "C3", "C3", "C9", "D3", "C1", "C4", "C7", "D1",
+    "D4", "D7", "B1", "B4", "D5", "D8", "B2", "B5", "D6", "D9", "B3", "B6", "D4", "D7", "B1", "B4",
+    "B7", "HE", "HS", "HW", "B8", "HE", "HS", "HW", "B9", "HE", "HS", "HW", "B7", "HZ", "HF", "HB",
+    "HN", "HN", "HN", "HE", "C3", "D9", "C1", "C1", "C2", "C2", "C2", "C3", "C4", "C4", "C5", "C5",
+    "C5", "C6", "C6", "C6", "C6", "C7", "C7", "C8", "C8", "C8", "C9", "C9", "C9", "D1", "D1", "D2",
+    "D2", "D2", "D3", "D3", "D3", "D4", "D4", "D5", "D5", "D5", "D6", "D6", "D6", "D7", "D7", "D8",
+    "D8", "D8", "D9", "D9", "B1", "B1", "B2", "B2", "B2", "B3", "B3", "B3", "B4", "B4", "B5", "B5",
+    "B5", "B6", "B6", "B6", "B7", "B7", "B8", "B8", "B8", "B9", "B9", "B9", "HS", "HW", "HN", "HZ",
+    "HZ", "HZ", "HF", "HF", "HF", "HB", "HB", "HB", "F1", "F2", "F3", "F4", "S1", "S2", "S3", "S4",
+    "AC", "AM", "AR", "AP"
+  ],
+  "intents": [
+    {"type":"discard","seat":0,"tileId":52},
+    {"type":"pong","seat":2},
+    {"type":"discard","seat":2,"tileId":41}
+  ],
+  "expect": {
+    "events": [
+      {"seq":0,"type":"gameStarted","rules":"sg-v1","seed":1,"seats":[{"seat":0,"controller":"scripted","profile":null},{"seat":1,"controller":"scripted","profile":null},{"seat":2,"controller":"scripted","profile":null},{"seat":3,"controller":"scripted","profile":null}]},
+      {"seq":1,"type":"handStarted","hand":0,"roundWind":"E","dealer":0,"dealerStreak":0,"wallSize":148,"deadWall":15},
+      {"seq":2,"type":"dealt","hands":[[{"id":0,"kind":"C1"},{"id":1,"kind":"C4"},{"id":2,"kind":"C7"},{"id":3,"kind":"D1"},{"id":16,"kind":"D4"},{"id":17,"kind":"D7"},{"id":18,"kind":"B1"},{"id":19,"kind":"B4"},{"id":32,"kind":"B7"},{"id":33,"kind":"HE"},{"id":34,"kind":"HS"},{"id":35,"kind":"HW"},{"id":48,"kind":"HN"}],[{"id":4,"kind":"C2"},{"id":5,"kind":"C5"},{"id":6,"kind":"C8"},{"id":7,"kind":"D2"},{"id":20,"kind":"D5"},{"id":21,"kind":"D8"},{"id":22,"kind":"B2"},{"id":23,"kind":"B5"},{"id":36,"kind":"B8"},{"id":37,"kind":"HE"},{"id":38,"kind":"HS"},{"id":39,"kind":"HW"},{"id":49,"kind":"HN"}],[{"id":8,"kind":"C3"},{"id":9,"kind":"C3"},{"id":10,"kind":"C9"},{"id":11,"kind":"D3"},{"id":24,"kind":"D6"},{"id":25,"kind":"D9"},{"id":26,"kind":"B3"},{"id":27,"kind":"B6"},{"id":40,"kind":"B9"},{"id":41,"kind":"HE"},{"id":42,"kind":"HS"},{"id":43,"kind":"HW"},{"id":50,"kind":"HN"}],[{"id":12,"kind":"C1"},{"id":13,"kind":"C4"},{"id":14,"kind":"C7"},{"id":15,"kind":"D1"},{"id":28,"kind":"D4"},{"id":29,"kind":"D7"},{"id":30,"kind":"B1"},{"id":31,"kind":"B4"},{"id":44,"kind":"B7"},{"id":45,"kind":"HZ"},{"id":46,"kind":"HF"},{"id":47,"kind":"HB"},{"id":51,"kind":"HE"}]]},
+      {"seq":3,"type":"drew","seat":0,"tile":{"id":52,"kind":"C3"},"from":"front","reason":"turn","wallLeft":80},
+      {"seq":4,"type":"intentRequested","seat":0,"context":"turn","tile":null,"options":[{"type":"discard","seat":0,"tileId":0},{"type":"discard","seat":0,"tileId":52},{"type":"discard","seat":0,"tileId":1},{"type":"discard","seat":0,"tileId":2},{"type":"discard","seat":0,"tileId":3},{"type":"discard","seat":0,"tileId":16},{"type":"discard","seat":0,"tileId":17},{"type":"discard","seat":0,"tileId":18},{"type":"discard","seat":0,"tileId":19},{"type":"discard","seat":0,"tileId":32},{"type":"discard","seat":0,"tileId":33},{"type":"discard","seat":0,"tileId":34},{"type":"discard","seat":0,"tileId":35},{"type":"discard","seat":0,"tileId":48}]},
+      {"seq":5,"type":"discarded","seat":0,"tile":{"id":52,"kind":"C3"},"wallLeft":80},
+      {"seq":6,"type":"intentRequested","seat":2,"context":"claim","tile":{"id":52,"kind":"C3"},"options":[{"type":"pong","seat":2},{"type":"pass","seat":2}]},
+      {"seq":7,"type":"claimed","seat":2,"from":0,"claim":"pong","tile":{"id":52,"kind":"C3"},"meld":{"type":"pong","tiles":[{"id":8,"kind":"C3"},{"id":9,"kind":"C3"},{"id":52,"kind":"C3"}],"concealed":false,"from":0}},
+      {"seq":8,"type":"intentRequested","seat":2,"context":"turn","tile":null,"options":[{"type":"discard","seat":2,"tileId":10},{"type":"discard","seat":2,"tileId":11},{"type":"discard","seat":2,"tileId":24},{"type":"discard","seat":2,"tileId":25},{"type":"discard","seat":2,"tileId":26},{"type":"discard","seat":2,"tileId":27},{"type":"discard","seat":2,"tileId":40},{"type":"discard","seat":2,"tileId":41},{"type":"discard","seat":2,"tileId":42},{"type":"discard","seat":2,"tileId":43},{"type":"discard","seat":2,"tileId":50}]},
+      {"seq":9,"type":"discarded","seat":2,"tile":{"id":41,"kind":"HE"},"wallLeft":80},
+      {"seq":10,"type":"drew","seat":3,"tile":{"id":53,"kind":"D9"},"from":"front","reason":"turn","wallLeft":79},
+      {"seq":11,"type":"intentRequested","seat":3,"context":"turn","tile":null,"options":[{"type":"discard","seat":3,"tileId":12},{"type":"discard","seat":3,"tileId":13},{"type":"discard","seat":3,"tileId":14},{"type":"discard","seat":3,"tileId":15},{"type":"discard","seat":3,"tileId":28},{"type":"discard","seat":3,"tileId":29},{"type":"discard","seat":3,"tileId":53},{"type":"discard","seat":3,"tileId":30},{"type":"discard","seat":3,"tileId":31},{"type":"discard","seat":3,"tileId":44},{"type":"discard","seat":3,"tileId":51},{"type":"discard","seat":3,"tileId":45},{"type":"discard","seat":3,"tileId":46},{"type":"discard","seat":3,"tileId":47}]}
+    ],
+    "scores": [0,0,0,0]
+  }
+}

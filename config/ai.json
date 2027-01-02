@@ -1,0 +1,39 @@
+{
+  "weights": {
+    "shantenCost": 100,
+    "hopePenalty": 150,
+    "hopelessPenalty": 400,
+    "valuePerTai": 50,
+    "flushMinTiles": 7,
+    "ukeirePerTile": 2,
+    "ukeireCap": 40,
+    "dangerScale": 50,
+    "dangerByShanten": [40, 70, 100, 130],
+    "threatStrong": 75,
+    "strongThreatPercent": 150,
+    "threatByMelds": [10, 25, 50, 80, 95],
+    "threatPerDiscard": 2,
+    "threatDiscardCap": 30,
+    "threatNoTaiPercent": 60,
+    "riskSuitByRank": [35, 45, 60, 60, 60, 60, 60, 45, 35],
+    "riskHonourByUnseen": [0, 15, 35, 45],
+    "riskValueHonourBonus": 20,
+    "riskPerVisibleCopy": 5,
+    "riskFlushSuitPercent": 150,
+    "riskOffFlushPercent": 30,
+    "riskByPassAge": [0, 35, 60, 80],
+    "riskOwnDiscardPercent": 30,
+    "claimMinGain": 50,
+    "claimThreshold": 100,
+    "kongThreshold": 50,
+    "urgencyLate": 40,
+    "urgencyTenpai": 30,
+    "urgencySecuresTai": 40
+  },
+  "profiles": [
+    { "id": "ah-ma", "name": "Su Wanqing, \"Ah Ma\"", "defence": 90, "speedOverValue": 50, "claimAppetite": 15 },
+    { "id": "pak-rahim", "name": "Pak Rahim", "defence": 15, "speedOverValue": 10, "claimAppetite": 70 },
+    { "id": "kai", "name": "Ong Kai Seng, \"Kai\"", "defence": 50, "speedOverValue": 100, "claimAppetite": 100 },
+    { "id": "balanced", "name": "Balanced", "defence": 50, "speedOverValue": 60, "claimAppetite": 60 }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "heavenly-hand",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Heavenly Hand: Singapore-style mahjong. v1 core rules engine and AI.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.core.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "build": "vite build",
+    "play": "tsx src/headless/cli.ts",
+    "scenarios:record": "tsx scripts/record-scenarios.ts",
+    "ai:stats": "tsx scripts/ai-stats.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
