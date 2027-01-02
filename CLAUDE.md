@@ -37,6 +37,9 @@ One player versus three AI. One full Singapore-rules hand through to a round of 
 | `src/render/` | The 3D scene | Plays core events. Never owns rules |
 | `src/input/` | Touch-first input | Tap to select, tap again or flick up to discard, big claim buttons |
 | `src/ui/` | HUD and menus | Hairline HUD per the art direction. Isolated, so Vek can refine it later |
+| `src/app/` | Boot, the game session, scenes, `window.__hh` | The only client folder that calls core |
+| `src/table/` | Table model, event pacer, choices | Built from seat 0's view. No rules, no DOM |
+| `src/theme/` | Theme and tileset data, the atlas interface | Data only |
 
 - Core emits typed events; the renderer and UI play them and send intents back. **The renderer never mutates core state** and never computes a legal move or a score.
 - AI v1: shanten-based discards, sensible claims, three difficulty knobs in config.

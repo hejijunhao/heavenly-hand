@@ -18,6 +18,12 @@ Phil rejected the first round of vector tile theme sheets as flat and not "Final
 - `docs/tiles/placeholder/gen/build.js`: generates the six earlier vector sheets. Copied from the tile helper with only its paths changed (it reads `./glyphs.js` and writes to `../sheets/`). Run `node docs/tiles/placeholder/gen/build.js` from the repo root. No packages needed.
 - The atlas pipeline may derive per-face artwork from this generator for the placeholder. The generated sheets themselves are not committed, because they are not the approved look.
 
+## The placeholder atlas (M2)
+
+- `pnpm assets atlas` (`scripts/build-assets.ts`) loads `build.js` unchanged, takes its First Table Bone theme and its drawing functions, and writes `assets/tiles/first-table-bone/atlas.png` (the asset), `atlas.webp` (the delivery copy) and `atlas.json` (the layout): 46 faces, two backs (honey bamboo and green) and a blank, in cells of 128 × 168.
+- The generator only ever drew sixteen faces. The other thirty (dots and bamboo 2 to 4 and 6 to 8, characters 2 to 4 and 6 to 8, South and West, flowers 2 to 4, the seasons, three animals) are the same primitives arranged by count. **They are placeholders too.**
+- The interface is `src/theme/atlas.ts`: `uv(kind)`, `backUv(name)`, `blankUv()` for the renderer, and `sprite(kind, width)` for the UI. `config/tilesets/first-table-bone.json` names the image and the layout. Nothing else in the client knows how the faces are stored.
+
 ## When the redesign lands
 
-Replace this section with the approved rendered tile themes, and swap the placeholder atlas for the new art through the atlas interface.
+Replace this section with the approved rendered tile themes, and swap the placeholder atlas for the new art through the atlas interface: a new image, a new layout file with a rectangle per kind code, and the two paths in the tileset file. No renderer or UI code changes (`tests/themes.test.ts` swaps a layout to prove it).

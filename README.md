@@ -2,7 +2,7 @@
 
 A premium Singapore-style mahjong game set in the world of *The Blank Edict*. Working title.
 
-**Current phase: building v1.** Single player against three AI opponents, mobile-first in the browser, with iOS and Android to follow. The design discussion is finished and the look is locked. The rules engine and AI (M1) are built and play headless; the 3D table comes next.
+**Current phase: building v1.** Single player against three AI opponents, mobile-first in the browser, with iOS and Android to follow. The design discussion is finished and the look is locked. The rules engine and AI (M1) are merged. The 3D table and a playable hand (M2) are built on `feat/m2-table` and in review.
 
 ## Start here
 
@@ -26,12 +26,12 @@ A premium Singapore-style mahjong game set in the world of *The Blank Edict*. Wo
 
 ## Build status
 
-Milestone by milestone, through pull requests. The plan is [`docs/plans/v1-plan.md`](docs/plans/v1-plan.md); what each phase delivered is in [`docs/completions/`](docs/completions/), and [`docs/changelog.md`](docs/changelog.md) has one entry per PR.
+Milestone by milestone, through pull requests. The plans are [`docs/plans/v1-plan.md`](docs/plans/v1-plan.md) and [`docs/plans/m2-table-plan.md`](docs/plans/m2-table-plan.md); what each phase delivered is in [`docs/completions/`](docs/completions/), and [`docs/changelog.md`](docs/changelog.md) has one entry per PR.
 
 | | Milestone | State |
 | --- | --- | --- |
 | M1 | Core rules and AI, playable headless | Built ([completion doc](docs/completions/phase-1-core.md)) |
-| M2 | 3D table and a playable hand on a phone viewport | Not started |
+| M2 | 3D table and a playable hand on a phone viewport | Built, in review ([completion doc](docs/completions/phase-2-table.md)) |
 | M3 | Juice, polish and the win cinematic | Not started |
 
 ## Run it
@@ -40,12 +40,31 @@ Needs Node 22 or later and pnpm.
 
 ```
 pnpm install
+pnpm dev              # the game at http://127.0.0.1:5173
 pnpm typecheck        # src/core on its own (no DOM, no Node), then everything
-pnpm test             # Vitest: unit suites, golden scenarios, 1,000-hand soak
-pnpm build            # M1: bundles src/core as a library
+pnpm test             # Vitest: rules, AI, golden scenarios, soak, and the client's model, layout and import rules
+pnpm build            # the app, into dist/ (relative paths: it runs from a file bundle too)
+pnpm preview          # serve dist/ at http://127.0.0.1:4173
+pnpm e2e              # build, then the Playwright journey: 844 x 390, touch, one worker, one browser
+pnpm budget           # draw calls and gzipped initial download, against the mobile budgets
+pnpm build:core       # src/core alone as a library
 ```
 
-There is no screen yet. M1 is played from the command line:
+Play is touch-first: tap a tile to select it, tap it again or flick it up to discard. Chow, Pong, Kong, Win and Pass appear as buttons when the rules offer them.
+
+Useful addresses (all optional, see [`docs/v1-spec.md`](docs/v1-spec.md) section 10):
+
+```
+/?seed=2027                 that seed, straight to the table
+/?scene=deal                a fresh deal          /?scene=claim   a pong-or-chow decision
+/?scene=win                 Win is offered        /?theme=storm-lantern
+/?back=green                green tile backs      /?speed=4       faster pacing
+/?seed=11&auto=16&scale=1   sixteen of your moves played for you, at full resolution: a mid-hand table
+```
+
+In the browser console, `__hh` shows the seed, the table model and the frame counters, and `__hh.step()` plays a sensible move for you.
+
+The rules engine also plays without a screen:
 
 ```
 pnpm play --seed 7                      # one hand, four AI seats, full transcript
@@ -56,12 +75,24 @@ pnpm play --help
 pnpm ai:stats                           # win, deal-in and claim rates over 1,000 seeded hands
 ```
 
+Content is rebuilt with `pnpm assets` (the placeholder tile atlas, portrait cards and table textures, from sources in the repo) and `pnpm scenes` (the three named scenes). Their outputs are committed, so a build needs no image tools.
+
+**Headless machines.** The journey and the budget report need Chromium (`pnpm exec playwright install chromium`). With no GPU it renders WebGL in software, which is slow but correct; the tests speed the pacing up and fix the resolution scale for that reason. If the machine lacks Chromium's system libraries and you cannot install them, unpack them somewhere and set `HH_BROWSER_LIBS` to that folder.
+
 ## Layout
 
 | Path | Holds |
 | --- | --- |
 | `src/core/` | The rules engine and AI. Pure, seeded, no DOM or browser imports. Ports to C# |
-| `config/` | Rules numbers, the tai table, AI profiles and weights, as JSON ([notes](config/README.md)) |
+| `src/app/` | Boot, the game session (the only client code that calls core), scenes, settings, `window.__hh` |
+| `src/table/` | The client's picture of the table, the event pacer, the choices offered to the player |
+| `src/render/` | The 3D scene in three.js: camera fit, layout, tiles, table, backdrop, rain |
+| `src/input/` | Touch gestures on the hand |
+| `src/ui/` | The HUD and menus, as DOM above the canvas |
+| `src/theme/` | Theme and tileset data, the tile atlas interface |
+| `config/` | Rules, tai table and AI for core; pacing, layout, themes, tilesets and scenes for the client ([notes](config/README.md)) |
+| `assets/` | The tile atlas, table textures, portrait cards and fonts the build ships |
 | `src/headless/` | Transcript, play loop, scenario runner, command line |
 | `tests/` | Vitest suites. `tests/scenarios/` are the language-neutral golden scenarios |
-| `scripts/` | Scenario recorder, AI statistics |
+| `e2e/` | The Playwright journey |
+| `scripts/` | Scenario recorder, AI statistics, asset and scene builders, the budget report |

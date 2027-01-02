@@ -17,7 +17,7 @@
     "build": "vite build",
     "build:core": "vite build --config vite.core.config.ts",
     "preview": "vite preview",
-    "e2e": "playwright test",
+    "e2e": "vite build && playwright test",
     "budget": "tsx scripts/budget.ts",
     "assets": "tsx scripts/build-assets.ts",
     "scenes": "tsx scripts/build-scenes.ts",

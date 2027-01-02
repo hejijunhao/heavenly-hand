@@ -51,17 +51,33 @@ TypeScript, Vite, Three.js (`WebGLRenderer`; WebGPU later only if it earns it), 
                                           ►  tests, window.__hh
 ```
 
+The client has three more folders between core and those four (*M2*):
+
+| Folder | Owns | Rules |
+| --- | --- | --- |
+| `src/app/` | Boot, URL parameters, the game session, scenes, settings, `window.__hh` | The only client folder that calls core. `src/app/session.ts` holds core's state and hands everything else seat 0's view |
+| `src/table/` | The table model, the event pacer, the choices offered to the player | A picture of the table built from seat 0's view. Takes core's types and tile codes, nothing that decides. No DOM |
+| `src/theme/` | Theme and tileset data, the atlas interface, asset URLs | Data only |
+
+```
+session (core state) ── seat-0 view ──► pacer ──► table model ──► src/render
+        ▲                                               │    └──► src/ui
+        └────────── one of request.options ◄── src/input, src/ui
+```
+
+`tests/architecture.test.ts` enforces who may import what: three.js stays in `src/render/`, `src/ui/` imports nothing from the scene, and no client folder but `src/app/` reaches core's engine.
+
 Supporting folders:
 
 | Folder | Holds |
 | --- | --- |
-| `config/` | JSON: rules and tai table (`rules/sg-v1.json`), AI weights and profiles (`ai.json`). Feel (timings, camera, VFX) and themes join it in M2 and M3. Field notes are in `config/README.md` |
-| `src/data/` | Loads `config/` into the catalog that core is handed. Core itself reads no files |
+| `config/` | JSON. For core: rules and tai table (`rules/sg-v1.json`), AI weights and profiles (`ai.json`). For the client (*M2*): pacing, motion and input (`feel.json`), layout and camera (`table.json`), `themes/`, `tilesets/`, `opponents.json`, `scenes.json`. Field notes are in `config/README.md` |
+| `src/data/` | Loads core's part of `config/` into the catalog that core is handed. Core itself reads no files |
 | `src/headless/` | Transcript, play loop, scenario runner and the `pnpm play` command line (M1) |
 | `tests/` | Vitest suites. `tests/scenarios/` holds the language-neutral golden scenarios (JSON) |
-| `scripts/` | The scenario recorder and AI statistics |
-| `assets/` | Source art: tile face SVG, exported atlas PNG, textures, portrait crops, later glTF (*from M2*) |
-| `e2e/` | The Playwright journey (*from M2*) |
+| `scripts/` | The scenario recorder, AI statistics, the asset builder (`pnpm assets`), the scene builder (`pnpm scenes`) and the budget report (`pnpm budget`) |
+| `assets/` | What the build ships: the tile atlas (PNG, with a WebP copy for delivery, and its layout JSON), table textures, portrait crops, fonts, and the CJK outlines the UI draws. All made by `pnpm assets` from sources in the repo. glTF later |
+| `e2e/` | The Playwright journey (`pnpm e2e`) |
 
 ## 5. Rules baseline
 
@@ -179,6 +195,30 @@ All of it stays within the mobile budgets. How each technique looks in the two t
 - **Named test scenes by URL:** `?scene=deal`, `?scene=claim`, `?scene=win`, and `seed=`.
 - **One Playwright journey** at a phone viewport (for example 844 × 390, touch) that plays a hand to completion against the AI.
 
+As built in M2:
+
+| `window.__hh` | |
+| --- | --- |
+| `state` | Core's state, to look at. Nothing in the client reads rules from it |
+| `seed`, `scene`, `theme` | What is being played |
+| `model` | The table model the renderer and UI are drawing |
+| `step()` | Answers the open request the way the hint AI would, through the same path as a tap |
+| `suggest()` | That answer, without sending it |
+| `counters` | `fps`, `drawCalls`, `triangles`, `pixelRatio`, `resolutionScale`, `frames`, `events` |
+| `ready`, `waiting`, `settled`, `selected` | Whether the first theme is up, whether the player is being asked, whether anything is still playing out, and the selected tile |
+| `tileRect(id)` | A tile's box on screen, in CSS pixels |
+| `start(seed, scene)`, `setSpeed(n)` | Start another game; change the pace |
+
+| URL parameter | |
+| --- | --- |
+| `seed=2027` | Play that seed. Skips the menu. The same seed gives the same game |
+| `scene=deal`, `claim`, `win` | A scene from `config/scenes.json`: a fixed wall and the intents that set it up, like a golden scenario. `deal` stops on the first turn, `claim` on a pong-or-chow decision, `win` with Win offered |
+| `theme=storm-lantern` | Start in a theme |
+| `back=green` | Tile back, for the open question below |
+| `speed=4` | Pace factor |
+| `auto=3` | Answer this many of the player's requests with the hint AI, then stop. For screenshots of a state a few moves in |
+| `scale=1` | Fix the resolution scale and switch adaptive resolution off. Use it for screenshots on a machine with no GPU |
+
 ## 11. Milestones
 
 | | Milestone | Branch |
@@ -261,3 +301,6 @@ Capacitor wrappers for iOS and Android. Rigged 3D characters through Blender and
 - Balance between the three characters. They play differently and measurably so, and Ah Ma deals in least, but her concealed, defensive style scores worst over many hands. That is a tuning pass in `config/ai.json`, not a code change.
 - Whether the AI needs a fourth knob to tell pongs from chows, so that Pak Rahim's "pongs eagerly, seldom chows" can be set directly.
 - Font licences for the commercial faces. v1 uses the free stand-ins.
+- **The wall is not drawn** (*M2*). Undrawn tiles are out of sight and the count is in the HUD. A wall ring costs about a third of the table's depth on a 390 px screen. Phil to confirm at the table review.
+- **Every face-up tile reads upright to the player** (*M2*), whoever owns it, and the table is a wide rectangle, not a square. Both are for reading tiles at about 20 px. Phil to confirm at the table review.
+- Portrait cards are 42 × 56 CSS px (*M2*), the most the top edge allows without shrinking the table.

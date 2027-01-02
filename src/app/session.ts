@@ -39,17 +39,13 @@ export interface Session {
   start(): GameEvent[];
   /** Sends one of the open request's options. Returns what followed, as seat 0 sees it. */
   send(intent: Intent): GameEvent[];
-  /** What the hint AI would answer to the open request, or null. */
+  /** What the hint AI would answer to the open request (equal to one of its options), or null. */
   suggest(): Intent | null;
   /** The options open for the player, or null. */
   options(): Intent[] | null;
   over(): boolean;
   /** Core's state, for the debug API only. */
   state(): GameState | null;
-}
-
-function sameIntent(a: Intent, b: Intent): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 export function createSession(options: SessionOptions): Session {
@@ -114,14 +110,8 @@ export function createSession(options: SessionOptions): Session {
       return viewFor(out, PLAYER);
     },
     suggest: function (): Intent | null {
-      if (state === null) return null;
-      const open = pendingOptions(state, PLAYER);
-      if (open === null) return null;
-      const choice = suggestIntent(state, PLAYER, profiles[0] as AiProfile);
-      if (choice === null) return null;
-      // Hand back the option object itself, as a client must.
-      for (const option of open) if (sameIntent(option, choice)) return option;
-      return null;
+      if (state === null || pendingOptions(state, PLAYER) === null) return null;
+      return suggestIntent(state, PLAYER, profiles[0] as AiProfile);
     },
     options: function (): Intent[] | null {
       return state === null ? null : pendingOptions(state, PLAYER);

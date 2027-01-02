@@ -1,8 +1,11 @@
 # config/
 
-Game data. Everything here is JSON with integer values only. Nothing in `src/core/` hardcodes these numbers, and a port loads the same files.
+Game data, as JSON. Two kinds live here:
 
-`src/data/catalog.ts` loads these files into the catalog that core is handed. Core validates the catalog when a game is created (`src/core/config.ts`) and refuses one with problems.
+- **What core reads**: `rules/` and `ai.json`. Integer values only. Nothing in `src/core/` hardcodes these numbers, and a port loads the same files. `src/data/catalog.ts` loads them into the catalog that core is handed. Core validates the catalog when a game is created (`src/core/config.ts`) and refuses one with problems.
+- **What the client reads** (from M2): `feel.json`, `table.json`, `themes/`, `tilesets/`, `opponents.json` and `scenes.json`. Pacing, motion, layout, looks and test scenes. These never reach core, and they use decimals where a length, a colour strength or a time needs one.
+
+The client files are described after the core ones, below.
 
 ## rules/sg-v1.json
 
@@ -67,3 +70,71 @@ Tuning shared by every profile. Costs are in points where `shantenCost` is one s
 | `urgencySecuresTai` | Urgency added when the call makes the hand's one tai certain |
 
 `pnpm ai:stats` plays seeded hands and prints win, deal-in, tai and claim rates per seat. `pnpm ai:stats --knobs` sweeps each knob.
+
+---
+
+## feel.json
+
+How the game moves. Times are milliseconds at normal pace.
+
+| Field | Meaning |
+| --- | --- |
+| `pacing.<key>` | The hold after an event before the next one is played. Keys are event types; `drew` and `discarded` are split into `Self` and `Other`, and a replacement draw is `drewReplacement`. `beforeRequest` caps the hold when the next event asks the player for a decision |
+| `speeds` | Pace factors offered in Settings |
+| `motion.moveMs`, `drawMs`, `discardMs`, `railMs`, `selectMs` | How long a tile takes to move between two places, by the kind of move |
+| `motion.dealMs`, `dealStaggerMs` | Time for a dealt tile to arrive, and the delay between one group of four and the next |
+| `motion.arc` | How high a tile lifts in the middle of a long move, in tile widths |
+| `input.tapSlopPx`, `tapMaxMs` | A touch that moves no further and lasts no longer than this is a tap |
+| `input.flickMinPx`, `flickMaxMs`, `flickUpRatio` | An upward move of at least this many pixels, this quick, and this many times further up than sideways, is a flick |
+| `input.hitPadPx`, `hitBelowPx` | Extra touch area around a hand tile, and below it |
+| `resolution.maxDpr` | Device pixel ratio cap |
+| `resolution.minScale`, `stepDown`, `stepUp`, `lowFps`, `highFps`, `windowMs`, `settleMs` | Adaptive resolution: the scale steps down when the frame rate over a window is under `lowFps`, and back up after `settleMs` at `highFps` |
+
+## table.json
+
+Where things are. The unit is one tile width; x runs to the player's right, z towards the player.
+
+| Field | Meaning |
+| --- | --- |
+| `table` | The slab: half width, far and near edges, thickness, corner radius, width of the teak frame |
+| `camera.fov`, `pitch`, `target`, `near`, `far` | The play camera. `pitch` is degrees below the horizontal |
+| `camera.fit` | The box that must stay in view: the playing area and the height of a standing tile |
+| `camera.marginPx` | Screen margins for the table: above it (room for the across card), at the sides, and between it and the hand |
+| `rail` | The player's hand: the largest a tile may be on screen, side and bottom margins in pixels, the tilt, the spacing, the gap before the drawn tile, and how far a selected tile lifts |
+| `pitch`, `rowPitch`, `meldGap` | Spacing of tiles in a row, of rows, and between two melds |
+| `rows` | The long edges: where the across seat's melds and hand sit, where the player's melds and bonus tiles sit, and how far the rows reach |
+| `sides` | The short ends: hand column, the block for melds and bonus tiles, the discard block |
+| `centre` | The discard blocks of the player and the across seat |
+| `spawn` | Where a tile appears from when it is drawn: how far beyond its seat's edge and how high |
+
+## themes/
+
+One file per theme. A theme is data only: switching theme changes no code. Colours are sRGB hex. `tests/themes.test.ts` checks that both themes have the same shape.
+
+| Field | Meaning |
+| --- | --- |
+| `tileset`, `tileBack`, `tileBackTint` | Which tile set, which of its backs, and a colour multiplied into the back |
+| `scene.sun`, `fill`, `lamp`, `rim` | The light rig: one directional light, a sky-over-ground fill, one point light (intensity 0 is off) and the rim term. Described in `src/render/lighting.ts` |
+| `scene.environment` | The numbers the gloss reflection is drawn from: a sky dome with one bright source |
+| `scene.backdrop`, `clear` | What is seen past the table |
+| `scene.shadow` | Tint and strength of the contact shadows. Never grey |
+| `scene.rain` | Count, colour, size, speed, slant and area of the rain |
+| `table` | The table texture (a path under `assets/`), the colours it is built from by `pnpm assets`, and the gloss of teak and felt |
+| `ui` | UI colours, font stacks, the bundled font files, the stroke style (`hairline` or `tally`), the portrait folder and any regrade filter per opponent |
+
+## tilesets/
+
+| Field | Meaning |
+| --- | --- |
+| `atlas`, `layout` | The face image and its layout file, under `assets/`. This pair is the atlas interface: new tile art replaces these two and nothing else |
+| `placeholder` | `true` while the faces are the placeholder set |
+| `geometry` | The rounded box: width, height, depth, corner radius, bevel segments |
+| `material` | Edge colours of the face layer and the back layer, where they meet, the edge glow, and gloss per part |
+
+## opponents.json
+
+Who sits where (`seats`: right, across, left) and, per opponent, the name, the AI profile id in `ai.json` and the portrait file.
+
+## scenes.json
+
+The three named scenes (`?scene=deal`, `claim`, `win`). Each is a seed, the first dealer, an explicit wall or `null`, and the intents that set it up, exactly like a golden scenario. Written by `pnpm scenes`; do not edit by hand.
