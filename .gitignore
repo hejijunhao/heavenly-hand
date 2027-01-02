@@ -3,3 +3,6 @@ node_modules/
 dist/
 coverage/
 *.log
+dist-core/
+test-results/
+playwright-report/

@@ -1,0 +1,35 @@
+{
+  "pacing": {
+    "default": 0,
+    "beforeRequest": 140,
+    "gameStarted": 150,
+    "handStarted": 250,
+    "dealt": 1700,
+    "flower": 420,
+    "drewSelf": 160,
+    "drewOther": 560,
+    "drewReplacement": 320,
+    "discardedSelf": 340,
+    "discardedOther": 560,
+    "claimed": 700,
+    "kongDeclared": 700,
+    "won": 1000,
+    "scored": 200,
+    "handDrawn": 700,
+    "handEnded": 0,
+    "gameEnded": 0
+  },
+  "speeds": { "relaxed": 0.7, "normal": 1, "fast": 1.8 },
+  "motion": {
+    "moveMs": 240,
+    "drawMs": 280,
+    "discardMs": 260,
+    "dealMs": 320,
+    "dealStaggerMs": 95,
+    "railMs": 140,
+    "arc": 0.9,
+    "selectMs": 90
+  },
+  "input": { "tapSlopPx": 14, "tapMaxMs": 600, "flickMinPx": 26, "flickMaxMs": 700, "flickUpRatio": 1.2, "hitPadPx": 4, "hitBelowPx": 40 },
+  "resolution": { "maxDpr": 2, "minScale": 0.6, "stepDown": 0.85, "stepUp": 1.1, "lowFps": 48, "highFps": 58, "windowMs": 1500, "settleMs": 3000 }
+}

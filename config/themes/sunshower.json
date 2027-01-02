@@ -1,0 +1,131 @@
+{
+  "id": "sunshower",
+  "name": "Sunshower",
+  "tileset": "first-table-bone",
+  "tileBack": "honey",
+  "tileBackTint": "#FFFFFF",
+  "scene": {
+    "clear": "#3F7F4E",
+    "exposure": 1.0,
+    "sun": {
+      "direction": [
+        -0.45,
+        0.8,
+        -0.4
+      ],
+      "color": "#FFC24D",
+      "intensity": 1.15,
+      "wrap": 0.35
+    },
+    "fill": {
+      "sky": "#62C3EC",
+      "ground": "#B9793F",
+      "intensity": 0.95
+    },
+    "lamp": {
+      "position": [
+        0,
+        12,
+        0
+      ],
+      "color": "#FFC24D",
+      "intensity": 0,
+      "radius": 14
+    },
+    "rim": {
+      "color": "#FFC24D",
+      "strength": 0.3,
+      "power": 3.0
+    },
+    "environment": {
+      "zenith": "#62C3EC",
+      "horizon": "#F7ECCD",
+      "ground": "#7C4421",
+      "sunColor": "#FFE9A8",
+      "sunSize": 0.1,
+      "sunGlow": 0.45,
+      "strength": 1.0
+    },
+    "backdrop": {
+      "inner": "#8FCB5A",
+      "outer": "#2C7A56",
+      "dapple": "#FFE08A",
+      "dappleStrength": 0.3,
+      "dappleScale": 0.09
+    },
+    "shadow": {
+      "color": "#27305E",
+      "opacity": 0.5
+    },
+    "rain": {
+      "count": 90,
+      "color": "#FFE3A0",
+      "opacity": 0.85,
+      "size": 0.16,
+      "fallSeconds": 1.1,
+      "splashSeconds": 0.28,
+      "splashSize": 0.8,
+      "height": 14,
+      "slant": [
+        0.12,
+        0.05
+      ],
+      "area": [
+        37,
+        18
+      ],
+      "additive": false
+    }
+  },
+  "table": {
+    "texture": "tables/sunshower.webp",
+    "teak": "#7C4421",
+    "teakLight": "#B9793F",
+    "teakDark": "#4E2A10",
+    "felt": "#2F6B45",
+    "feltDark": "#1F4A30",
+    "stain": "#E3B273",
+    "teakGloss": 0.45,
+    "feltGloss": 0.02,
+    "feltNoise": 0.07
+  },
+  "ui": {
+    "stroke": "hairline",
+    "colors": {
+      "bone": "#F7ECCD",
+      "ink": "#3A1C08",
+      "accent": "#F2B327",
+      "seal": "#D4492F",
+      "chip": "#F7ECCD",
+      "chipText": "#4A2612",
+      "dip": "rgba(58, 28, 8, 0.55)",
+      "veil": "rgba(46, 21, 5, 0.62)"
+    },
+    "fonts": {
+      "display": "'Fraunces', Georgia, 'Times New Roman', serif",
+      "body": "'Jost', 'Avenir Next', Futura, 'Helvetica Neue', Arial, sans-serif",
+      "displayVariation": "'SOFT' 100",
+      "displayWeight": 600,
+      "displayTracking": "0.06em",
+      "files": [
+        {
+          "family": "Fraunces",
+          "weight": "100 900",
+          "path": "fonts/fraunces-latin-soft-normal.woff2"
+        },
+        {
+          "family": "Jost",
+          "weight": "400",
+          "path": "fonts/jost-latin-400-normal.woff2"
+        },
+        {
+          "family": "Jost",
+          "weight": "500",
+          "path": "fonts/jost-latin-500-normal.woff2"
+        }
+      ]
+    },
+    "portraits": "sunshower",
+    "portraitFilters": {}
+  }
+}

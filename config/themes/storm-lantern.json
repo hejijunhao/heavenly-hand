@@ -1,0 +1,133 @@
+{
+  "id": "storm-lantern",
+  "name": "Storm Lantern",
+  "tileset": "first-table-bone",
+  "tileBack": "honey",
+  "tileBackTint": "#8A6A4E",
+  "scene": {
+    "clear": "#0E1B26",
+    "exposure": 1.0,
+    "sun": {
+      "direction": [
+        0.5,
+        0.7,
+        -0.5
+      ],
+      "color": "#BCCBD6",
+      "intensity": 0.35,
+      "wrap": 0.5
+    },
+    "fill": {
+      "sky": "#1E6E78",
+      "ground": "#2A3F8C",
+      "intensity": 0.75
+    },
+    "lamp": {
+      "position": [
+        -2,
+        9,
+        -1
+      ],
+      "color": "#F5A53A",
+      "intensity": 1.6,
+      "radius": 13
+    },
+    "rim": {
+      "color": "#BCCBD6",
+      "strength": 0.4,
+      "power": 3.0
+    },
+    "environment": {
+      "zenith": "#1E6E78",
+      "horizon": "#2D4C5E",
+      "ground": "#0E1B26",
+      "sunColor": "#F5A53A",
+      "sunSize": 0.16,
+      "sunGlow": 0.6,
+      "strength": 0.9
+    },
+    "backdrop": {
+      "inner": "#1E6E78",
+      "outer": "#0E1B26",
+      "dapple": "#F5A53A",
+      "dappleStrength": 0.12,
+      "dappleScale": 0.05
+    },
+    "shadow": {
+      "color": "#0A1030",
+      "opacity": 0.6
+    },
+    "rain": {
+      "count": 130,
+      "color": "#BCCBD6",
+      "opacity": 0.8,
+      "size": 0.15,
+      "fallSeconds": 0.8,
+      "splashSeconds": 0.28,
+      "splashSize": 0.9,
+      "height": 14,
+      "slant": [
+        0.25,
+        0.1
+      ],
+      "area": [
+        37,
+        18
+      ],
+      "additive": true
+    }
+  },
+  "table": {
+    "texture": "tables/storm-lantern.webp",
+    "teak": "#5A3520",
+    "teakLight": "#8C5A34",
+    "teakDark": "#2A170C",
+    "felt": "#2A3F8C",
+    "feltDark": "#1B2A63",
+    "stain": "#2A170C",
+    "teakGloss": 0.7,
+    "feltGloss": 0.03,
+    "feltNoise": 0.07
+  },
+  "ui": {
+    "stroke": "tally",
+    "colors": {
+      "bone": "#F0E4C6",
+      "ink": "#050B12",
+      "accent": "#D9422B",
+      "seal": "#D9422B",
+      "chip": "#F0E4C6",
+      "chipText": "#0E1B26",
+      "dip": "rgba(5, 11, 18, 0.6)",
+      "veil": "rgba(5, 11, 18, 0.7)"
+    },
+    "fonts": {
+      "display": "'Marcellus SC', Georgia, 'Times New Roman', serif",
+      "body": "'Alegreya Sans', 'Gill Sans', 'Helvetica Neue', Arial, sans-serif",
+      "displayVariation": "normal",
+      "displayWeight": 400,
+      "displayTracking": "0.12em",
+      "files": [
+        {
+          "family": "Marcellus SC",
+          "weight": "400",
+          "path": "fonts/marcellus-sc-latin-400-normal.woff2"
+        },
+        {
+          "family": "Alegreya Sans",
+          "weight": "500",
+          "path": "fonts/alegreya-sans-latin-500-normal.woff2"
+        },
+        {
+          "family": "Alegreya Sans",
+          "weight": "700",
+          "path": "fonts/alegreya-sans-latin-700-normal.woff2"
+        }
+      ]
+    },
+    "portraits": "storm-lantern",
+    "portraitFilters": {
+      "kai": "saturate(0.8) brightness(0.72) sepia(0.25) hue-rotate(150deg) saturate(1.5)"
+    }
+  }
+}

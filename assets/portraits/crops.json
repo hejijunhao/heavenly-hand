@@ -1,0 +1,12 @@
+{
+  "note": "Seat portrait cards are cut from the concept art by scripts/build-assets.ts. rect is [left, top, width, height] in source pixels, 3:4.",
+  "size": [240, 320],
+  "quality": 80,
+  "crops": [
+    { "id": "pak-rahim", "theme": "sunshower", "source": "docs/art/stylized-dir1-sunshower-3-table-mid-hand.jpg", "rect": [150, 80, 270, 360] },
+    { "id": "ah-ma", "theme": "sunshower", "source": "docs/art/stylized-dir1-sunshower-3-table-mid-hand.jpg", "rect": [555, 125, 222, 296] },
+    { "id": "kai", "theme": "sunshower", "source": "docs/art/stylized-dir1-sunshower-3-table-mid-hand.jpg", "rect": [850, 80, 249, 332] },
+    { "id": "ah-ma", "theme": "storm-lantern", "source": "docs/art/stylized-dir2-monsoon-black-storm-lantern-3-table-mid-hand.jpg", "rect": [92, 192, 240, 320] },
+    { "id": "pak-rahim", "theme": "storm-lantern", "source": "docs/art/stylized-dir2-monsoon-black-storm-lantern-3-table-mid-hand.jpg", "rect": [925, 150, 258, 344] }
+  ]
+}

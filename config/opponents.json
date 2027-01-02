@@ -1,0 +1,8 @@
+{
+  "seats": ["kai", "ah-ma", "pak-rahim"],
+  "opponents": [
+    { "id": "ah-ma", "name": "Ah Ma", "profile": "ah-ma", "portrait": "ah-ma.webp" },
+    { "id": "pak-rahim", "name": "Pak Rahim", "profile": "pak-rahim", "portrait": "pak-rahim.webp" },
+    { "id": "kai", "name": "Kai", "profile": "kai", "portrait": "kai.webp" }
+  ]
+}

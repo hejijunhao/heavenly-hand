@@ -26,15 +26,32 @@ function nonIntegers(value: unknown, path: string, out: string[]): void {
   }
 }
 
+/** The files core is handed: rules and AI. The rest of config/ is the client's (feel, themes, layout, scenes). */
+function isCoreConfig(name: string): boolean {
+  return name === "ai.json" || name.startsWith("rules/");
+}
+
 describe("config files", () => {
   it("hold the rules, the tai table and the AI profiles as data", () => {
     const names = jsonFiles(CONFIG_DIR).map((path) => path.slice(CONFIG_DIR.length + 1)).sort();
-    expect(names).toEqual(["ai.json", "rules/sg-v1.json"]);
+    expect(names.filter(isCoreConfig)).toEqual(["ai.json", "rules/sg-v1.json"]);
+    expect(names.filter((name) => !isCoreConfig(name))).toEqual([
+      "feel.json",
+      "opponents.json",
+      "scenes.json",
+      "table.json",
+      "themes/storm-lantern.json",
+      "themes/sunshower.json",
+      "tilesets/first-table-bone.json",
+    ]);
   });
 
-  it("contain only integers: no floats anywhere near rules or AI", () => {
+  it("contain only integers where core reads them: no floats anywhere near rules or AI", () => {
     const bad: string[] = [];
-    for (const file of jsonFiles(CONFIG_DIR)) nonIntegers(JSON.parse(readFileSync(file, "utf8")), file.slice(CONFIG_DIR.length + 1), bad);
+    for (const file of jsonFiles(CONFIG_DIR)) {
+      const name = file.slice(CONFIG_DIR.length + 1);
+      if (isCoreConfig(name)) nonIntegers(JSON.parse(readFileSync(file, "utf8")), name, bad);
+    }
     expect(bad).toEqual([]);
   });
 
