@@ -1,45 +1,96 @@
-// Where every tile goes, worked out from the table model and config/table.json.
+// Where every tile goes, worked out from the table model and config/layout.json.
 //
 // Pure arithmetic: no three.js, no DOM, no rules. The unit is one tile width.
-// x runs to the player's right, z towards the player, y up from the table top.
+// x runs to the player's right, z towards the player, y up from the ground.
 //
-// The player's own hand is not on the table plane. It is on a rail close to
-// the camera (see camera.ts), so a rail pose carries a slot along the rail
-// and a lift instead of a place in the world.
+// There is no table. The middle of the space is the river: every discard, in
+// the order it was thrown, in rows. Around it each seat has a zone where its
+// melds and bonus tiles are set down. Opponents' concealed hands are not
+// drawn; their cards say how many tiles they hold. The player's own hand is
+// not in this space at all: it is on a rail close to the camera (camera.ts),
+// so a rail pose carries a slot along the rail instead of a place in the world.
+//
+// There are two layouts of the same shape, portrait and landscape, and the
+// viewport's aspect ratio picks one.
 
-import { PLAYER, TILE_COUNT } from "../table/model";
-import type { SeatModel, TableModel } from "../table/model";
-import type { Meld, Tile } from "../core/index";
+import { PLAYER, SEATS, TILE_COUNT } from "../table/model";
+import type { TableModel } from "../table/model";
+import type { Tile } from "../core/index";
 
-export interface TableLayoutConfig {
-  table: { halfWidth: number; zFar: number; zNear: number; thickness: number; radius: number; frame: number };
+/** A strip where a seat's melds or bonus tiles are set down, left to right, wrapping into rows. */
+export interface FlowZone {
+  /** What goes here: "melds", "bonus" or "both" (bonus tiles first). */
+  kind: string;
+  /** Left edge, and the middle of the first row. Further rows step towards the player. */
+  x: number;
+  z: number;
+  width: number;
+  /** Tile size here, as a fraction of full size. */
+  scale: number;
+  rowPitch: number;
+  /** Rows the zone has room for. */
+  rows: number;
+  /** "left", "right" or "centre": where a row sits in the zone's width. */
+  align: string;
+}
+
+export interface SeatLayout {
+  /** Where the seat's portrait card is, as x and z in the world. Null for the player. */
+  card: number[] | null;
+  flows: FlowZone[];
+}
+
+export interface LayoutConfig {
   camera: {
     fov: number;
+    /** Degrees below the horizontal. */
     pitch: number;
-    target: number[];
     near: number;
     far: number;
-    fit: { halfWidth: number; zFar: number; zNear: number; height: number };
+    /** "bottom" sits the play space just above the hand; "centre" centres it in the room there is. */
+    align: string;
+    /** Room kept clear of tiles: under the top edge, at the sides, and between the play space and the hand. */
     marginPx: { top: number; side: number; gap: number };
+    /** Room a portrait card and its label take around the card's anchor. */
+    cardPx: { halfWidth: number; up: number; down: number };
   };
-  rail: { maxTilePx: number; sidePx: number; bottomPx: number; tiltDeg: number; pitch: number; drawnGap: number; lift: number };
+  rail: {
+    /** How far in front of the camera the rail is, in world units. Nearer than anything in the play space. */
+    distance: number;
+    maxTilePx: number;
+    sidePx: number;
+    bottomPx: number;
+    tiltDeg: number;
+    /** Spacing of hand tiles, in tile widths. */
+    pitch: number;
+    drawnGap: number;
+    /** A selected tile is shown this many times larger, above the row. */
+    selectScale: number;
+    /** Gap between the row and the enlarged tile, in pixels. Negative overlaps the row: a lift in place. */
+    selectGapPx: number;
+  };
   pitch: number;
   rowPitch: number;
   meldGap: number;
-  rows: { acrossZ: number; acrossHandZ: number; ownZ: number; halfWidth: number };
-  sides: {
-    handX: number;
-    handZ: number;
-    meldX: number;
-    meldZ: number;
-    meldRowPitch: number;
-    bonusPerRow: number;
-    discardX: number;
-    discardZ: number;
-    discardCols: number;
-  };
-  centre: { cols: number; ownZ: number; acrossZ: number };
-  spawn: { out: number; up: number };
+  /** The shared discard area: columns, rows, the x of its middle and the z of its first row. */
+  river: { cols: number; rows: number; x: number; z: number };
+  /** By seat: 0 the player, 1 right, 2 across, 3 left. */
+  seats: SeatLayout[];
+  /** The glow the river lies in. */
+  centre: { x: number; z: number; radiusX: number; radiusZ: number };
+}
+
+export interface LayoutsConfig {
+  /** A viewport narrower than this (width over height) gets the portrait layout. */
+  portraitBelowAspect: number;
+  portrait: LayoutConfig;
+  landscape: LayoutConfig;
+}
+
+export type Orientation = "portrait" | "landscape";
+
+export function pickOrientation(config: LayoutsConfig, width: number, height: number): Orientation {
+  return width / Math.max(1, height) < config.portraitBelowAspect ? "portrait" : "landscape";
 }
 
 export interface TileDims {
@@ -50,7 +101,7 @@ export interface TileDims {
 
 export interface TilePose {
   visible: boolean;
-  /** On the hand rail: x is the slot in tile widths from the rail centre, y is 0 or 1 (lifted). */
+  /** On the hand rail: x is the slot in tile widths from the rail centre, y is 1 when the tile is selected. */
   rail: boolean;
   x: number;
   y: number;
@@ -58,12 +109,13 @@ export interface TilePose {
   /** Rotation about x, applied first, then about y. Radians. */
   rx: number;
   ry: number;
-  /** Half extents of the contact shadow on the table, 0 for none. */
+  scale: number;
+  /** Half extents of the tile's footprint on the ground, which is also its contact shadow. 0 for none. */
   shadowX: number;
   shadowZ: number;
   /** Face to show, null for a blank face. */
   kind: string | null;
-  /** The seat the tile belongs to, which is the edge it arrives from. */
+  /** The seat the tile belongs to, or last came from: where it appears from. */
   seat: number;
   /** 1 for the tile that was just discarded. */
   emphasis: number;
@@ -71,157 +123,185 @@ export interface TilePose {
 
 const HALF_PI = Math.PI / 2;
 
-type Mode = "up" | "down" | "standAcross" | "standRight" | "standLeft" | "upRight" | "upLeft";
-
 function hiddenPose(): TilePose {
-  return { visible: false, rail: false, x: 0, y: 0, z: 0, rx: 0, ry: 0, shadowX: 0, shadowZ: 0, kind: null, seat: -1, emphasis: 0 };
+  return { visible: false, rail: false, x: 0, y: 0, z: 0, rx: 0, ry: 0, scale: 1, shadowX: 0, shadowZ: 0, kind: null, seat: -1, emphasis: 0 };
 }
 
 /** Width of the widest hand the rail must hold: thirteen tiles and a drawn one, in tile widths. */
-export function railUnits(config: TableLayoutConfig): number {
+export function railUnits(config: LayoutConfig): number {
   return 13 * config.rail.pitch + config.rail.drawnGap + 1;
 }
 
-export function layoutTable(model: TableModel, config: TableLayoutConfig, dims: TileDims, selectedId: number): TilePose[] {
+/** How many discards the river has room for. */
+export function riverCapacity(config: LayoutConfig): number {
+  return config.river.cols * config.river.rows;
+}
+
+interface Atom {
+  tiles: Tile[];
+  meld: boolean;
+}
+
+export function layoutTable(model: TableModel, config: LayoutConfig, dims: TileDims, selectedId: number): TilePose[] {
   const poses: TilePose[] = [];
   for (let i = 0; i < TILE_COUNT; i++) poses.push(hiddenPose());
-  const p = config.pitch;
-  const lyingY = dims.depth / 2;
-  const standingY = dims.height / 2;
 
-  const put = function (tile: Tile, x: number, z: number, mode: Mode, seat: number): void {
+  /** A tile lying on the ground, face up if its face is known, face down if not. */
+  const lay = function (tile: Tile, x: number, z: number, scale: number, seat: number): void {
     const pose = poses[tile.id];
+    const kind = model.kinds[tile.id];
     pose.visible = true;
     pose.rail = false;
     pose.x = x;
+    pose.y = (dims.depth * scale) / 2;
     pose.z = z;
+    pose.rx = kind === null ? HALF_PI : -HALF_PI;
+    pose.ry = 0;
+    pose.scale = scale;
+    pose.shadowX = (dims.width * scale) / 2;
+    pose.shadowZ = (dims.height * scale) / 2;
+    pose.kind = kind;
     pose.seat = seat;
-    pose.kind = model.kinds[tile.id];
     pose.emphasis = 0;
-    switch (mode) {
-      case "up":
-        pose.rx = -HALF_PI; pose.ry = 0; pose.y = lyingY; pose.shadowX = dims.width / 2; pose.shadowZ = dims.height / 2;
-        break;
-      case "down":
-        pose.rx = HALF_PI; pose.ry = 0; pose.y = lyingY; pose.shadowX = dims.width / 2; pose.shadowZ = dims.height / 2;
-        break;
-      case "standAcross":
-        pose.rx = 0; pose.ry = Math.PI; pose.y = standingY; pose.shadowX = dims.width / 2; pose.shadowZ = dims.depth / 2;
-        break;
-      case "standRight":
-        pose.rx = 0; pose.ry = HALF_PI; pose.y = standingY; pose.shadowX = dims.depth / 2; pose.shadowZ = dims.width / 2;
-        break;
-      case "standLeft":
-        pose.rx = 0; pose.ry = -HALF_PI; pose.y = standingY; pose.shadowX = dims.depth / 2; pose.shadowZ = dims.width / 2;
-        break;
-      case "upRight":
-        pose.rx = -HALF_PI; pose.ry = HALF_PI; pose.y = lyingY; pose.shadowX = dims.height / 2; pose.shadowZ = dims.width / 2;
-        break;
-      case "upLeft":
-        pose.rx = -HALF_PI; pose.ry = -HALF_PI; pose.y = lyingY; pose.shadowX = dims.height / 2; pose.shadowZ = dims.width / 2;
-        break;
+  };
+
+  // ---------------------------------------------------------------- the river
+
+  for (let k = 0; k < model.river.length; k++) {
+    const entry = model.river[k];
+    const col = k % config.river.cols;
+    const row = Math.floor(k / config.river.cols);
+    lay(entry.tile, config.river.x + (col - (config.river.cols - 1) / 2) * config.pitch, config.river.z + row * config.rowPitch, 1, entry.seat);
+  }
+  if (model.lastDiscard !== null) poses[model.lastDiscard.id].emphasis = 1;
+
+  // ---------------------------------------------------------------- each seat's melds and bonus tiles
+
+  for (let seat = 0; seat < SEATS; seat++) {
+    const seatModel = model.seats[seat];
+    for (const zone of config.seats[seat].flows) {
+      const atoms: Atom[] = [];
+      if (zone.kind !== "melds") for (const tile of seatModel.bonus) atoms.push({ tiles: [tile], meld: false });
+      if (zone.kind !== "bonus") for (const meld of seatModel.melds) atoms.push({ tiles: meld.tiles, meld: true });
+      placeFlow(zone, atoms, seat);
     }
-  };
+  }
 
-  /** A tile on the table with its face up if the face is known, down if not. */
-  const lay = function (tile: Tile, x: number, z: number, seat: number): void {
-    put(tile, x, z, model.kinds[tile.id] === null ? "down" : "up", seat);
-  };
-
-  // ---------------------------------------------------------------- the player
+  // ---------------------------------------------------------------- the player's hand, on the rail
 
   const own = model.seats[PLAYER];
-  {
-    const n = own.concealed.length;
-    const drawnLast = n > 0 && own.drawnId >= 0 && own.concealed[n - 1].id === own.drawnId;
-    const main = drawnLast ? n - 1 : n;
-    const last = drawnLast ? main * config.rail.pitch + config.rail.drawnGap : (main - 1) * config.rail.pitch;
-    for (let i = 0; i < n; i++) {
-      const tile = own.concealed[i];
-      const pose = poses[tile.id];
-      pose.visible = true;
-      pose.rail = true;
-      pose.x = (i < main ? i * config.rail.pitch : last) - last / 2;
-      pose.y = tile.id === selectedId ? 1 : 0;
-      pose.z = 0;
-      pose.rx = 0;
-      pose.ry = 0;
-      pose.shadowX = 0;
-      pose.shadowZ = 0;
-      pose.kind = model.kinds[tile.id];
-      pose.seat = PLAYER;
-      pose.emphasis = 0;
-    }
-    // Melds run in from the right end of the row, bonus tiles from the left.
-    let right = config.rows.halfWidth - 0.5;
-    for (const meld of own.melds) {
-      const start = right - (meld.tiles.length - 1) * p;
-      for (let j = 0; j < meld.tiles.length; j++) lay(meld.tiles[j], start + j * p, config.rows.ownZ, PLAYER);
-      right = start - p - config.meldGap;
-    }
-    for (let k = 0; k < own.bonus.length; k++) put(own.bonus[k], -config.rows.halfWidth + 0.5 + k * p, config.rows.ownZ, "up", PLAYER);
-    placeBlock(own.discards, config.centre.cols, -(config.centre.cols - 1) * p / 2, config.centre.ownZ, config.rowPitch, PLAYER);
+  const n = own.concealed.length;
+  const drawnLast = n > 0 && own.drawnId >= 0 && own.concealed[n - 1].id === own.drawnId;
+  const main = drawnLast ? n - 1 : n;
+  const last = drawnLast ? main * config.rail.pitch + config.rail.drawnGap : (main - 1) * config.rail.pitch;
+  for (let i = 0; i < n; i++) {
+    const tile = own.concealed[i];
+    const pose = poses[tile.id];
+    pose.visible = true;
+    pose.rail = true;
+    pose.x = (i < main ? i * config.rail.pitch : last) - last / 2;
+    pose.y = tile.id === selectedId ? 1 : 0;
+    pose.z = 0;
+    pose.rx = 0;
+    pose.ry = 0;
+    pose.scale = 1;
+    pose.shadowX = 0;
+    pose.shadowZ = 0;
+    pose.kind = model.kinds[tile.id];
+    pose.seat = PLAYER;
+    pose.emphasis = 0;
   }
-
-  // ---------------------------------------------------------------- across
-
-  const across = model.seats[2];
-  {
-    const n = across.concealed.length;
-    if (across.revealed) {
-      for (let i = 0; i < n; i++) put(across.concealed[i], (i - (n - 1) / 2) * p, config.rows.acrossZ, "up", 2);
-    } else {
-      const drawnLast = n > 0 && across.drawnId >= 0 && across.concealed[n - 1].id === across.drawnId;
-      const main = drawnLast ? n - 1 : n;
-      for (let i = 0; i < main; i++) put(across.concealed[i], ((main - 1) / 2 - i) * p, config.rows.acrossHandZ, "standAcross", 2);
-      if (drawnLast) put(across.concealed[n - 1], -((main - 1) / 2) * p - p - config.rail.drawnGap, config.rows.acrossHandZ, "standAcross", 2);
-    }
-    let left = -config.rows.halfWidth + 0.5;
-    for (const meld of across.melds) {
-      for (let j = 0; j < meld.tiles.length; j++) lay(meld.tiles[j], left + j * p, config.rows.acrossZ, 2);
-      left += meld.tiles.length * p + config.meldGap;
-    }
-    for (let k = 0; k < across.bonus.length; k++) put(across.bonus[k], config.rows.halfWidth - 0.5 - k * p, config.rows.acrossZ, "up", 2);
-    placeBlock(across.discards, config.centre.cols, -(config.centre.cols - 1) * p / 2, config.centre.acrossZ, -config.rowPitch, 2);
-  }
-
-  // ---------------------------------------------------------------- the two ends
-
-  placeSide(model.seats[1], 1, 1);
-  placeSide(model.seats[3], 3, -1);
-
-  if (model.lastDiscard !== null) poses[model.lastDiscard.id].emphasis = 1;
   return poses;
 
-  function placeBlock(tiles: Tile[], cols: number, x0: number, z0: number, rowStep: number, seat: number): void {
-    for (let k = 0; k < tiles.length; k++) {
-      put(tiles[k], x0 + (k % cols) * p, z0 + Math.floor(k / cols) * rowStep, "up", seat);
+  function placeFlow(zone: FlowZone, atoms: Atom[], seat: number): void {
+    if (atoms.length === 0) return;
+    const step = config.pitch * zone.scale;
+    const gap = config.meldGap * zone.scale;
+    // Break the atoms into rows. A meld is never split; bonus tiles pack tight.
+    const rows: { atoms: Atom[]; offsets: number[]; width: number }[] = [];
+    let row = { atoms: [] as Atom[], offsets: [] as number[], width: 0 };
+    for (const atom of atoms) {
+      const width = atom.tiles.length * step;
+      let at = row.width;
+      if (row.atoms.length > 0 && (atom.meld || row.atoms[row.atoms.length - 1].meld)) at += gap;
+      if (row.atoms.length > 0 && at + width > zone.width + 1e-9) {
+        rows.push(row);
+        row = { atoms: [], offsets: [], width: 0 };
+        at = 0;
+      }
+      row.atoms.push(atom);
+      row.offsets.push(at);
+      row.width = at + width;
+    }
+    rows.push(row);
+    // More rows than the zone has room for are squeezed into the room there is.
+    const rowPitch = rows.length > zone.rows && rows.length > 1 ? (zone.rowPitch * (zone.rows - 1)) / (rows.length - 1) : zone.rowPitch;
+    for (let r = 0; r < rows.length; r++) {
+      let start = zone.x;
+      if (zone.align === "right") start = zone.x + zone.width - rows[r].width;
+      else if (zone.align === "centre") start = zone.x + (zone.width - rows[r].width) / 2;
+      for (let a = 0; a < rows[r].atoms.length; a++) {
+        const tiles = rows[r].atoms[a].tiles;
+        for (let j = 0; j < tiles.length; j++) {
+          lay(tiles[j], start + rows[r].offsets[a] + (j + 0.5) * step, zone.z + r * rowPitch, zone.scale, seat);
+        }
+      }
     }
   }
+}
 
-  function placeSide(seat: SeatModel, seatIndex: number, sign: number): void {
-    const s = config.sides;
-    const n = seat.concealed.length;
-    if (seat.revealed) {
-      for (let i = 0; i < n; i++) put(seat.concealed[i], sign * s.handX, s.handZ + (i - (n - 1) / 2) * p, sign > 0 ? "upRight" : "upLeft", seatIndex);
-    } else {
-      const drawnLast = n > 0 && seat.drawnId >= 0 && seat.concealed[n - 1].id === seat.drawnId;
-      const main = drawnLast ? n - 1 : n;
-      const mode: Mode = sign > 0 ? "standRight" : "standLeft";
-      for (let i = 0; i < main; i++) put(seat.concealed[i], sign * s.handX, s.handZ + (i - (main - 1) / 2) * p, mode, seatIndex);
-      if (drawnLast) put(seat.concealed[n - 1], sign * s.handX, s.handZ + ((main - 1) / 2) * p + p + config.rail.drawnGap, mode, seatIndex);
+export interface LayoutBounds {
+  /** Corners of everything tiles can occupy, as x, y, z. */
+  points: number[][];
+  /** Anchors of the portrait cards, as x, y, z. */
+  cards: number[][];
+  /** The flat extent of those corners: min x, max x, min z, max z. */
+  extent: number[];
+}
+
+/** Everything the camera has to keep in view. */
+export function layoutBounds(config: LayoutConfig, dims: TileDims): LayoutBounds {
+  const points: number[][] = [];
+  const extent = [Infinity, -Infinity, Infinity, -Infinity];
+  const box = function (x0: number, x1: number, z0: number, z1: number, height: number): void {
+    for (const x of [x0, x1]) {
+      for (const z of [z0, z1]) {
+        points.push([x, 0, z]);
+        points.push([x, height, z]);
+      }
     }
-    // Melds and bonus tiles sit in a block four tiles wide, read left to right.
-    const blockLeft = sign > 0 ? s.meldX + 0.5 : -(s.meldX + 0.5 + 3 * p);
-    for (let m = 0; m < seat.melds.length; m++) {
-      const meld: Meld = seat.melds[m];
-      for (let j = 0; j < meld.tiles.length; j++) lay(meld.tiles[j], blockLeft + j * p, s.meldZ + m * s.meldRowPitch, seatIndex);
+    extent[0] = Math.min(extent[0], x0);
+    extent[1] = Math.max(extent[1], x1);
+    extent[2] = Math.min(extent[2], z0);
+    extent[3] = Math.max(extent[3], z1);
+  };
+  const river = config.river;
+  const half = ((river.cols - 1) * config.pitch + dims.width) / 2;
+  box(river.x - half, river.x + half, river.z - dims.height / 2, river.z + (river.rows - 1) * config.rowPitch + dims.height / 2, dims.depth);
+  for (const seat of config.seats) {
+    for (const zone of seat.flows) {
+      const h = (dims.height * zone.scale) / 2;
+      box(zone.x, zone.x + zone.width, zone.z - h, zone.z + (zone.rows - 1) * zone.rowPitch + h, dims.depth * zone.scale);
     }
-    for (let k = 0; k < seat.bonus.length; k++) {
-      const row = 4 + Math.floor(k / s.bonusPerRow);
-      put(seat.bonus[k], blockLeft + (k % s.bonusPerRow) * p, s.meldZ + row * s.meldRowPitch, "up", seatIndex);
-    }
-    const discardLeft = sign > 0 ? s.discardX : -(s.discardX + (s.discardCols - 1) * p);
-    placeBlock(seat.discards, s.discardCols, discardLeft, s.discardZ, config.rowPitch, seatIndex);
   }
+  const cards: number[][] = [];
+  for (const seat of config.seats) if (seat.card !== null) cards.push([seat.card[0], 0, seat.card[1]]);
+  return { points: points, cards: cards, extent: extent };
+}
+
+/** The ground rectangle of each zone and of the river, for checking that a layout's parts do not collide. */
+export function layoutRegions(config: LayoutConfig, dims: TileDims): { name: string; rect: number[] }[] {
+  const regions: { name: string; rect: number[] }[] = [];
+  const river = config.river;
+  const half = ((river.cols - 1) * config.pitch + dims.width) / 2;
+  regions.push({ name: "river", rect: [river.x - half, river.x + half, river.z - dims.height / 2, river.z + (river.rows - 1) * config.rowPitch + dims.height / 2] });
+  for (let seat = 0; seat < config.seats.length; seat++) {
+    const flows = config.seats[seat].flows;
+    for (let f = 0; f < flows.length; f++) {
+      const zone = flows[f];
+      const h = (dims.height * zone.scale) / 2;
+      regions.push({ name: "seat " + seat + " " + zone.kind, rect: [zone.x, zone.x + zone.width, zone.z - h, zone.z + (zone.rows - 1) * zone.rowPitch + h] });
+    }
+  }
+  return regions;
 }

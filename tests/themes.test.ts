@@ -143,7 +143,7 @@ describe("themes", () => {
       const tileset = findTileset(theme.tileset);
       expect(tileset.id, theme.id).toBe(theme.tileset);
       expect(Object.keys(layoutOf(tileset).backs), theme.id).toContain(theme.tileBack);
-      const paths = [theme.table.texture, tileset.atlas].concat(theme.ui.fonts.files.map((file) => file.path));
+      const paths = [tileset.atlas].concat(theme.ui.fonts.files.map((file) => file.path));
       for (const path of paths) {
         expect(existsSync(resolve(ASSETS, path)), path).toBe(true);
         expect(assetUrl(path), path).not.toBeNull();
@@ -153,8 +153,14 @@ describe("themes", () => {
     expect(assetUrl("nope.webp")).toBeNull();
   });
 
-  it("keep the table texture's PNG beside its WebP: the PNG is the asset", () => {
-    for (const theme of THEMES) expect(existsSync(resolve(ASSETS, theme.table.texture.replace(".webp", ".png"))), theme.id).toBe(true);
+  it("have no table: the centre of the play space is a colour and a rim in theme data", () => {
+    for (const theme of THEMES) {
+      expect(theme.scene.centre.color).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(theme.scene.centre.mix).toBeGreaterThan(0);
+      expect(theme.scene.centre.mix).toBeLessThanOrEqual(1);
+      expect("table" in theme).toBe(false);
+    }
+    expect(existsSync(resolve(ASSETS, "tables"))).toBe(false);
   });
 });
 

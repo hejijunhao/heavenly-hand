@@ -22,12 +22,13 @@ Then the current plan in `docs/plans/` and any completion docs in `docs/completi
 - **Never commit code directly on master.** Code and config go on a `feat/` branch with a pull request. Only Phil merges.
 - **No force-pushes to master. No deploys.**
 - **Locked art direction:** the stylized Sunshower and Storm Lantern only. Not the refined round, not Inkwind, not Wet Ink.
+- **No table.** The centre of the screen is an abstract play space: a soft glow where the discards land, on open ground, with rain. No rails, no felt, no rectangle. The wall and the opponents' hands are implied (Phil, M2 screen review).
 - **Product rule:** money buys time at the table; everything you show off is earned by playing. Points, packs and items are never cashable, tradeable or giftable. The look is tactile and material, never casino.
 - Do not touch other Herdr workspaces or other sessions' files.
 
 ## v1 in one paragraph
 
-One player versus three AI. One full Singapore-rules hand through to a round of hands: draw and discard, chow, pong, kong, win detection, flowers and animals, basic tai scoring. No accounts, network, economy or collection. Menus: Play, Settings, Theme. Stack: TypeScript, Vite, Three.js (`WebGLRenderer`), pnpm, Vitest, Playwright. Web plus Capacitor later; reconsider Unity when rigged 3D characters arrive.
+One player versus three AI. One full Singapore-rules hand through to a round of hands: draw and discard, chow, pong, kong, win detection, flowers and animals, basic tai scoring. No accounts, network, economy or collection. Menus: Play, Settings, Theme. Portrait-first on phones, landscape supported. Stack: TypeScript, Vite, Three.js (`WebGLRenderer`), pnpm, Vitest, Playwright. Web plus Capacitor later; reconsider Unity when rigged 3D characters arrive.
 
 ## Architecture
 
@@ -35,7 +36,7 @@ One player versus three AI. One full Singapore-rules hand through to a round of 
 | --- | --- | --- |
 | `src/core/` | Rules engine and AI | Pure, deterministic, seeded. No DOM, three.js or browser imports. Fully tested |
 | `src/render/` | The 3D scene | Plays core events. Never owns rules |
-| `src/input/` | Touch-first input | Tap to select, tap again or flick up to discard, big claim buttons |
+| `src/input/` | Touch-first input | Tap to select (the tile lifts and is shown larger), tap again or flick up to discard, big claim buttons |
 | `src/ui/` | HUD and menus | Hairline HUD per the art direction. Isolated, so Vek can refine it later |
 | `src/app/` | Boot, the game session, scenes, `window.__hh` | The only client folder that calls core |
 | `src/table/` | Table model, event pacer, choices | Built from seat 0's view. No rules, no DOM |
@@ -43,11 +44,11 @@ One player versus three AI. One full Singapore-rules hand through to a round of 
 
 - Core emits typed events; the renderer and UI play them and send intents back. **The renderer never mutates core state** and never computes a legal move or a score.
 - AI v1: shanten-based discards, sensible claims, three difficulty knobs in config.
-- Debugging: `window.__hh` (state, seed, step, counters), URL scenes `?scene=deal|claim|win` and `seed=`, and one Playwright journey at a phone viewport that plays a hand to completion.
+- Debugging: `window.__hh` (state, seed, step, counters), URL scenes `?scene=deal|claim|win` and `seed=`, pages by address `?screen=loading|menu|settings|theme|results|final`, and one Playwright journey that plays a hand to completion at 390 × 844 and at 844 × 390, single worker.
 
 ## Mobile budgets
 
-- Landscape-first, safe-area aware. 60 fps on mid-range Android, 30 fps floor. DPR capped at 2 with adaptive resolution.
+- **Portrait-first, landscape supported**, safe-area aware in both. One responsive layout system picks by aspect ratio (`config/layout.json`); there is no rotate hint. Reference sizes are 390 × 844 and 844 × 390. 60 fps on mid-range Android, 30 fps floor. DPR capped at 2 with adaptive resolution.
 - Under 100 draw calls. All 148 tiles as one `InstancedMesh` with a face atlas.
 - Initial download 1.5 MB gzipped or less, JS plus assets. KTX2 or WebP textures.
 - Baked or environment lighting. No realtime shadows beyond one cheap contact shadow.

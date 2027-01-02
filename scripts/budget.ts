@@ -1,9 +1,11 @@
 // Reports the two mobile budgets that can be measured on a build:
 //
 //   initial download   gzipped bytes of everything fetched before the first
-//                      table is up in the default theme. Limit 1.5 MB.
+//                      hand is up in the default theme, on a phone held
+//                      upright. Limit 1.5 MB.
 //   draw calls         per frame, in the menu, through a hand and in the
-//                      result, in both themes. Limit: under 100.
+//                      result, in both themes and both orientations. Limit:
+//                      under 100.
 //
 // Run `pnpm build` first, then `pnpm budget`. It starts a preview server and
 // one headless Chromium, and stops both. `pnpm budget --static` measures sizes
@@ -105,7 +107,7 @@ async function measured(): Promise<Verdict> {
   const server = await startServer();
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], env: env });
   try {
-    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     const fetched: string[] = [];
     page.on("response", function (response): void {
@@ -134,7 +136,7 @@ async function measured(): Promise<Verdict> {
     await waitAsked();
     await page.waitForTimeout(500);
     let total = 0;
-    lines.push("Initial download (menu, then the first table, Sunshower), gzipped where a server would:");
+    lines.push("Initial download (menu, then the first hand, Sunshower, 390 x 844), gzipped where a server would:");
     for (const path of fetched.slice().sort()) {
       const file = join(DIST, path === "/" ? "index.html" : path);
       if (!existsSync(file)) continue;
@@ -153,7 +155,7 @@ async function measured(): Promise<Verdict> {
       lines.push(row(label, String(value.drawCalls).padStart(4) + " calls" + String(value.triangles).padStart(9) + " triangles"));
       if (value.drawCalls >= DRAW_CALL_LIMIT || value.drawCalls <= 0) ok = false;
     };
-    report("menu over an empty table", menu);
+    report("menu, before a game", menu);
     for (const theme of ["sunshower", "storm-lantern"]) {
       await page.goto(base + "?seed=2027&speed=40&scale=0.5&theme=" + theme);
       await waitReady();
@@ -179,6 +181,12 @@ async function measured(): Promise<Verdict> {
     await waitReady();
     await waitAsked();
     report("claim buttons up", await sample());
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(base + "?seed=2027&speed=40&scale=0.5&auto=12");
+    await waitReady();
+    await page.waitForTimeout(4000);
+    await waitAsked();
+    report("landscape, 844 x 390, mid-hand", await sample());
     lines.push(ok ? "  OK" : "  OVER THE LIMIT, or nothing was drawn");
   } finally {
     await browser.close();

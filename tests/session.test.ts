@@ -136,12 +136,21 @@ describe("scenes", () => {
     expect(request.context).toBe("claim");
     expect(request.tile).toEqual({ id: request.tile!.id, kind: "C6" });
     expect(request.options.map((option) => option.type)).toEqual(["pong", "chow", "chow", "pass"]);
-    const discards = view.filter((event) => event.type === "discarded");
-    expect(discards).toHaveLength(1);
-    expect((discards[0] as { seat: number }).seat).toBe(3);
+    // Four discards in: the player's, then one from each seat in turn. The last, from the left, is the one on offer.
+    const discards = view.filter((event) => event.type === "discarded") as { seat: number }[];
+    expect(discards.map((event) => event.seat)).toEqual([0, 1, 2, 3]);
     // The player's bonus tiles are already on the table.
     const flowers = view.filter((event) => event.type === "flower" && event.seat === 0);
     expect(flowers.map((event) => (event as { tile: { kind: string } }).tile.kind)).toEqual(["F1", "AC"]);
+  });
+
+  it("the player is East in every scene, so the seat winds read the same from one to the next", () => {
+    for (const item of scenes) {
+      expect(item.firstDealer, item.id).toBe(0);
+      const started = newSession(0, item).start().find((event) => event.type === "handStarted");
+      expect(started).toBeDefined();
+      if (started !== undefined && started.type === "handStarted") expect(started.dealer, item.id).toBe(0);
+    }
   });
 
   it("claim: the hand carries on with the opponents answering for themselves", () => {

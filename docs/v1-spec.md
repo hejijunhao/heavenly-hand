@@ -71,12 +71,12 @@ Supporting folders:
 
 | Folder | Holds |
 | --- | --- |
-| `config/` | JSON. For core: rules and tai table (`rules/sg-v1.json`), AI weights and profiles (`ai.json`). For the client (*M2*): pacing, motion and input (`feel.json`), layout and camera (`table.json`), `themes/`, `tilesets/`, `opponents.json`, `scenes.json`. Field notes are in `config/README.md` |
+| `config/` | JSON. For core: rules and tai table (`rules/sg-v1.json`), AI weights and profiles (`ai.json`). For the client (*M2*): pacing, motion and input (`feel.json`), the portrait and landscape layouts (`layout.json`), `themes/`, `tilesets/`, `opponents.json`, `scenes.json`. Field notes are in `config/README.md` |
 | `src/data/` | Loads core's part of `config/` into the catalog that core is handed. Core itself reads no files |
 | `src/headless/` | Transcript, play loop, scenario runner and the `pnpm play` command line (M1) |
 | `tests/` | Vitest suites. `tests/scenarios/` holds the language-neutral golden scenarios (JSON) |
 | `scripts/` | The scenario recorder, AI statistics, the asset builder (`pnpm assets`), the scene builder (`pnpm scenes`) and the budget report (`pnpm budget`) |
-| `assets/` | What the build ships: the tile atlas (PNG, with a WebP copy for delivery, and its layout JSON), table textures, portrait crops, fonts, and the CJK outlines the UI draws. All made by `pnpm assets` from sources in the repo. glTF later |
+| `assets/` | What the build ships: the tile atlas (PNG, with a WebP copy for delivery, and its layout JSON), portrait crops, fonts, and the CJK outlines the UI draws. All made by `pnpm assets` from sources in the repo. glTF later |
 | `e2e/` | The Playwright journey (`pnpm e2e`) |
 
 ## 5. Rules baseline
@@ -141,7 +141,9 @@ The shared tuning numbers (`weights` in `config/ai.json`) are described in `conf
 
 ## 7. Mobile-first
 
-- Landscape-first on phones, safe-area aware.
+- **Portrait first, landscape supported** (Phil, after the first M2 screen review). One responsive layout system with two layouts of the same shape; the viewport's aspect ratio picks one. Safe-area aware in both. There is no rotate hint: the game is played either way up.
+- In portrait (390 × 844 is the reference) the player's hand runs the full width of the bottom at about 27 px a tile. Tapping a tile lifts it out of the row and shows it about twice the size above the hand; a second tap, or a swipe up, discards it. Opponents are portrait cards at the top, the left and the right. The discard space is in the middle, the HUD is one hairline of text at the top, and claim buttons sit above the hand.
+- Landscape (844 × 390 is the reference) has the same parts, with the hand at about 50 px a tile.
 - Target 60 fps on a mid-range Android phone. 30 fps is the floor on low-end devices.
 - Cap device pixel ratio at 2, with adaptive resolution.
 
@@ -162,7 +164,8 @@ WKWebView cautions (*proposed*; verify when Capacitor lands): do not depend on t
 Follow [art-direction.md](art-direction.md). The minimum for v1:
 
 - Chunky, rounded, glossy tiles (rounded-box geometry).
-- The Sunshower teak table and felt.
+- **No table.** The middle of the screen is an abstract play space: a soft-edged disc in a Sunshower tone on open ground, where the discards lie. Phil, after the first M2 screen review: "we could maybe abstract it even more in terms of it not actually having to look like a table. it could just be a space in the centre". The rain and the backdrop stay. The wall and the opponents' concealed hands are implied, not drawn: a count in the HUD and a count on each card.
+- A lower, more cinematic camera than a top-down table view: about 50 degrees below the horizontal in portrait and 44 in landscape.
 - A warm sun-shower environment with light rain particles.
 - Opponents as seat portrait cards cut from the concept art. 3D characters come later through a Blender to glTF pipeline.
 - Sunshower is the default theme. Storm Lantern is the alternate, chosen in the Theme menu.
@@ -193,7 +196,7 @@ All of it stays within the mobile budgets. How each technique looks in the two t
 
 - **`window.__hh`**: a debug API exposing state, seed, a step function and counters (fps, draw calls, triangles).
 - **Named test scenes by URL:** `?scene=deal`, `?scene=claim`, `?scene=win`, and `seed=`.
-- **One Playwright journey** at a phone viewport (for example 844 × 390, touch) that plays a hand to completion against the AI.
+- **One Playwright journey** at a phone viewport, touch, that plays a hand to completion against the AI. From M2 it runs in both orientations, 390 × 844 and 844 × 390, one after the other on a single worker.
 
 As built in M2:
 
@@ -212,7 +215,8 @@ As built in M2:
 | URL parameter | |
 | --- | --- |
 | `seed=2027` | Play that seed. Skips the menu. The same seed gives the same game |
-| `scene=deal`, `claim`, `win` | A scene from `config/scenes.json`: a fixed wall and the intents that set it up, like a golden scenario. `deal` stops on the first turn, `claim` on a pong-or-chow decision, `win` with Win offered |
+| `scene=deal`, `claim`, `win` | A scene from `config/scenes.json`: a fixed wall and the intents that set it up, like a golden scenario. `deal` stops on the first turn, `claim` on a pong-or-chow decision, `win` with Win offered. The player is East in all three |
+| `screen=loading`, `menu`, `settings`, `theme`, `results`, `final` | Go straight to a page, for screenshots. `loading` holds the boot screen. `menu`, `settings` and `theme` open the menu on that page, over a game if a seed or scene is also given. `results` plays the win scene (or the given seed) to the end of the hand. `final` plays a whole round to the final scores |
 | `theme=storm-lantern` | Start in a theme |
 | `back=green` | Tile back, for the open question below |
 | `speed=4` | Pace factor |
@@ -245,15 +249,15 @@ As built in M2:
 
 ### M2 acceptance: table and a playable hand
 
-- On an 844 × 390 touch viewport, a player can play a hand from deal to result, and then a full round, using touch only.
-- Tap selects a tile; tap again or flick up discards. Claim buttons appear only when core offers the intent, and are at least 48 CSS px on the short side.
+- On a 390 × 844 touch viewport, and on an 844 × 390 one, a player can play a hand from deal to result, and then a full round, using touch only.
+- Tap selects a tile and shows it larger above the hand; tap again or flick up discards. Claim buttons appear only when core offers the intent, and are at least 48 CSS px on the short side.
 - All 148 tiles render as one `InstancedMesh` from one face atlas. Tiles are rounded, glossy and readable at phone size.
-- The Sunshower table, felt and environment are in place with light rain. The Theme menu switches to Storm Lantern by swapping theme data only.
+- The Sunshower play space (the abstract centre, the ground and the environment) is in place with light rain. There is no table. The Theme menu switches to Storm Lantern by swapping theme data only.
 - Three opponents are shown as seat portrait cards. Exposed melds, discards, bonus tiles, wall count, seat winds and tai are all readable.
 - The renderer consumes the seat-0 view of the event stream and holds no rules logic.
-- Layout respects safe areas in landscape. In portrait the player gets a clear rotate hint, never a broken layout.
+- Portrait is the first layout and landscape is supported; the aspect ratio picks. Both respect the safe areas, and neither shows a rotate hint.
 - `window.__hh` and the three named scenes work. `?seed=` reproduces a hand.
-- The Playwright journey plays a hand to completion, running as a single worker.
+- The Playwright journey plays a hand to completion in both orientations, running as a single worker.
 - Draw calls stay under 100 and the initial download is 1.5 MB gzipped or less, both reported by a script.
 - Play, Settings and Theme exist. Nothing else does.
 - Each screen was announced with `SCREEN READY` and reviewed before work continued on it.
@@ -301,6 +305,8 @@ Capacitor wrappers for iOS and Android. Rigged 3D characters through Blender and
 - Balance between the three characters. They play differently and measurably so, and Ah Ma deals in least, but her concealed, defensive style scores worst over many hands. That is a tuning pass in `config/ai.json`, not a code change.
 - Whether the AI needs a fourth knob to tell pongs from chows, so that Pak Rahim's "pongs eagerly, seldom chows" can be set directly.
 - Font licences for the commercial faces. v1 uses the free stand-ins.
-- **The wall is not drawn** (*M2*). Undrawn tiles are out of sight and the count is in the HUD. A wall ring costs about a third of the table's depth on a 390 px screen. Phil to confirm at the table review.
-- **Every face-up tile reads upright to the player** (*M2*), whoever owns it, and the table is a wide rectangle, not a square. Both are for reading tiles at about 20 px. Phil to confirm at the table review.
-- Portrait cards are 42 × 56 CSS px (*M2*), the most the top edge allows without shrinking the table.
+- **One river, not four discard rows** (*M2*). Every discard goes into the middle in the order thrown, whoever threw it, which is how a Singapore table looks and what lets the tiles be about 30 px wide. Who threw a tile is not shown once it has landed; the last discard is marked. If per-seat discards matter for reading opponents, a tint or a notch per seat is the cheap way back.
+- **The wall and the opponents' hands are not drawn** (*M2*). The HUD has the wall count and each card has its seat's tile count. The hands are therefore not turned over on the table when a hand ends; the result shows the winner's hand.
+- **Every tile on the ground reads upright to the player** (*M2*), whoever owns it.
+- In portrait the river's tiles are a little larger than the hand's (about 30 px against 27), because fourteen tiles must fit across the bottom. The selected-tile preview is what makes the hand readable.
+- Portrait cards are 48 × 64 CSS px in portrait and 42 × 56 in landscape (*M2*).

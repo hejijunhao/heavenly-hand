@@ -1,9 +1,10 @@
 // Light rain as one Points object, one draw call.
 //
-// Each point is a bead that falls from a height onto the table and then
+// Each point is a bead that falls from a height onto the ground and then
 // becomes a short expanding splash ring where it lands. The whole cycle runs
 // in the vertex shader from one time uniform, so nothing is updated per
-// particle on the CPU. Count, colour, size, speed, slant and area are theme data.
+// particle on the CPU. Count, colour, size, speed and slant are theme data; the
+// area rained on is the play space of the layout in use.
 
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlending, Points, ShaderMaterial } from "three";
 import type { RainConfig } from "../theme/types";
@@ -18,12 +19,13 @@ uniform float uSize;
 uniform float uSplashSize;
 uniform vec2 uSlant;
 uniform vec2 uArea;
+uniform vec2 uOrigin;
 uniform float uPixelsPerUnit;
 varying float vSplash;
 void main() {
   float cycle = uFall + uSplash;
   float t = fract(uTime / cycle * (0.8 + 0.4 * aSeed.z) + aSeed.z * 7.31) * cycle;
-  vec3 p = vec3((aSeed.x - 0.5) * uArea.x, 0.03, (aSeed.y - 0.5) * uArea.y);
+  vec3 p = vec3(uOrigin.x + (aSeed.x - 0.5) * uArea.x, 0.03, uOrigin.y + (aSeed.y - 0.5) * uArea.y);
   float size = uSize;
   vSplash = -1.0;
   if (t < uFall) {
@@ -72,6 +74,8 @@ void main() {
 export interface Rain {
   points: Points;
   setConfig(config: RainConfig): void;
+  /** The patch of ground rained on: its middle (x, z) and its width and depth. */
+  setArea(x: number, z: number, width: number, depth: number): void;
   /** `flatten` is 1 / sin(camera pitch): how much a circle on the table is squashed on screen. */
   update(seconds: number, pixelsPerUnit: number, flatten: number): void;
   dispose(): void;
@@ -104,6 +108,7 @@ export function createRain(maxCount: number): Rain {
     uSplashSize: { value: 0.8 },
     uSlant: { value: [0, 0] },
     uArea: { value: [40, 20] },
+    uOrigin: { value: [0, 0] },
     uPixelsPerUnit: { value: 500 },
     uColor: { value: new Color() },
     uOpacity: { value: 0.8 },
@@ -130,10 +135,13 @@ export function createRain(maxCount: number): Rain {
       uniforms.uSize.value = config.size;
       uniforms.uSplashSize.value = config.splashSize;
       uniforms.uSlant.value = [config.slant[0], config.slant[1]];
-      uniforms.uArea.value = [config.area[0], config.area[1]];
       uniforms.uColor.value.set(config.color);
       uniforms.uOpacity.value = config.opacity;
       material.blending = config.additive ? AdditiveBlending : NormalBlending;
+    },
+    setArea: function (x: number, z: number, width: number, depth: number): void {
+      uniforms.uOrigin.value = [x, z];
+      uniforms.uArea.value = [width, depth];
     },
     update: function (seconds: number, pixelsPerUnit: number, flatten: number): void {
       uniforms.uTime.value = seconds;

@@ -45,6 +45,17 @@ export interface UiCallbacks {
   onSpeed(speed: string): void;
 }
 
+/** Where things are on screen, in CSS pixels. The app works these out with the scene; the UI only places itself. */
+export interface UiLayout {
+  orientation: string;
+  /** The middle of each seat's card, by seat: x and y from the top left. Null for the player. */
+  cards: (number[] | null)[];
+  /** Height of the hand from the bottom of the viewport to its top edge. */
+  handTop: number;
+  /** Distance from the bottom of the viewport to the bottom of the play space. */
+  tableBottom: number;
+}
+
 export interface Ui {
   /** Applies a theme's UI look and the cards for seats 1 to 3. */
   setTheme(theme: Theme, atlas: TileAtlas, cards: SeatCard[]): void;
@@ -52,11 +63,11 @@ export interface Ui {
   update(model: TableModel, choices: Choice[], settled: boolean): void;
   /** Lets the cards react to an event. */
   react(event: GameEvent): void;
-  openMenu(state: MenuState): void;
+  /** Opens the menu. `page` is "main", "settings" or "theme"; left out, it opens where it was. */
+  openMenu(state: MenuState, page?: string): void;
   closeMenu(): void;
   menuOpen(): boolean;
-  /** Where the bottom of the table area is, so the buttons sit just above the hand. CSS pixels from the bottom. */
-  setHandHeight(px: number): void;
+  setLayout(layout: UiLayout): void;
 }
 
 const SEAT_CLASS = ["self", "right", "across", "left"];
@@ -67,6 +78,7 @@ interface SeatNodes {
   wind: HTMLElement;
   name: HTMLElement;
   score: HTMLElement;
+  count: HTMLElement | null;
   windShown: string;
 }
 
@@ -77,8 +89,8 @@ export function createUi(root: HTMLElement, callbacks: UiCallbacks): Ui {
   // ---------------------------------------------------------------- the HUD
 
   const info = el("div", "hh-info");
-  const infoRound = el("div", "hh-info-round");
-  const infoWall = el("div", "hh-info-wall");
+  const infoRound = el("span", "hh-info-round");
+  const infoWall = el("span", "hh-info-wall");
   info.appendChild(infoRound);
   info.appendChild(infoWall);
   root.appendChild(info);
@@ -112,10 +124,19 @@ export function createUi(root: HTMLElement, callbacks: UiCallbacks): Ui {
     if (seat !== PLAYER) line.appendChild(name);
     line.appendChild(dot);
     label.appendChild(line);
-    label.appendChild(score);
+    let count: HTMLElement | null = null;
+    if (seat === PLAYER) {
+      label.appendChild(score);
+    } else {
+      const second = el("div", "hh-seat-line");
+      count = el("span", "hh-count", "0");
+      second.appendChild(score);
+      second.appendChild(count);
+      label.appendChild(second);
+    }
     node.appendChild(label);
     root.appendChild(node);
-    seats.push({ root: node, card: card, wind: wind, name: name, score: score, windShown: "" });
+    seats.push({ root: node, card: card, wind: wind, name: name, score: score, count: count, windShown: "" });
   }
 
   const actions = el("div", "hh-actions");
@@ -130,12 +151,6 @@ export function createUi(root: HTMLElement, callbacks: UiCallbacks): Ui {
   root.appendChild(menu);
   let menuState: MenuState | null = null;
   let menuPage = "main";
-
-  const rotate = el("div", "hh-rotate");
-  rotate.appendChild(el("div", "hh-rotate-phone"));
-  rotate.appendChild(el("div", "hh-title hh-display", TEXT.rotate));
-  rotate.appendChild(el("div", "hh-sub", TEXT.rotateDetail));
-  root.appendChild(rotate);
 
   const chip = function (label: string, onPress: () => void, className?: string): HTMLButtonElement {
     const node = button("hh-chip" + (className ? " " + className : ""), onPress);
@@ -390,7 +405,7 @@ export function createUi(root: HTMLElement, callbacks: UiCallbacks): Ui {
       for (const nodes of seats) nodes.root.classList.toggle("hh-hidden", !playing);
       menuButton.classList.toggle("hh-hidden", !playing);
       if (playing) {
-        infoRound.textContent = WIND_NAMES[model.roundWind] + " " + TEXT.round + " \u00b7 " + TEXT.hand + " " + (model.hand + 1);
+        infoRound.textContent = WIND_NAMES[model.roundWind] + " " + TEXT.round + " \u00b7 " + TEXT.hand + " " + (model.hand + 1) + " \u00b7";
         infoWall.textContent = TEXT.wall + " " + model.wallLeft;
         infoWall.setAttribute("data-wall", String(model.wallLeft));
         for (let seat = 0; seat < SEATS; seat++) {
@@ -403,6 +418,10 @@ export function createUi(root: HTMLElement, callbacks: UiCallbacks): Ui {
             nodes.wind.setAttribute("data-wind", WIND_CODES[windOfSeat(seat, model.dealer)]);
           }
           nodes.score.textContent = String(model.scores[seat]);
+          if (nodes.count !== null) {
+            nodes.count.textContent = String(model.seats[seat].concealed.length);
+            nodes.count.setAttribute("data-count", String(model.seats[seat].concealed.length));
+          }
           nodes.root.classList.toggle("is-turn", model.turn === seat && model.phase === "playing");
           if (nodes.card !== null && model.won === null) nodes.card.classList.remove("is-win");
         }
@@ -432,8 +451,9 @@ export function createUi(root: HTMLElement, callbacks: UiCallbacks): Ui {
       card.classList.add(reaction);
     },
 
-    openMenu: function (state: MenuState): void {
-      if (menuState === null) menuPage = "main";
+    openMenu: function (state: MenuState, page?: string): void {
+      if (page !== undefined) menuPage = page;
+      else if (menuState === null) menuPage = "main";
       menuState = state;
       drawMenu();
     },
@@ -447,8 +467,15 @@ export function createUi(root: HTMLElement, callbacks: UiCallbacks): Ui {
       return menuState !== null;
     },
 
-    setHandHeight: function (px: number): void {
-      root.style.setProperty("--actions-bottom", Math.round(px + 8) + "px");
+    setLayout: function (layout: UiLayout): void {
+      root.setAttribute("data-orientation", layout.orientation);
+      root.style.setProperty("--actions-bottom", Math.round(layout.tableBottom + 6) + "px");
+      root.style.setProperty("--hand-top", Math.round(layout.handTop) + "px");
+      for (let seat = 0; seat < SEATS; seat++) {
+        const at = layout.cards[seat];
+        if (at === null || at === undefined) continue;
+        seats[seat].root.style.transform = "translate(" + Math.round(at[0]) + "px, " + Math.round(at[1]) + "px)";
+      }
     },
   };
 }

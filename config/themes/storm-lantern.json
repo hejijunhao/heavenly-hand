@@ -53,6 +53,12 @@
       "dappleStrength": 0.12,
       "dappleScale": 0.05
     },
+    "centre": {
+      "color": "#1B2A63",
+      "mix": 0.92,
+      "rim": "#F5A53A",
+      "rimStrength": 0.2
+    },
     "shadow": {
       "color": "#0A1030",
       "opacity": 0.6
@@ -70,24 +76,8 @@
         0.25,
         0.1
       ],
-      "area": [
-        37,
-        18
-      ],
       "additive": true
     }
-  },
-  "table": {
-    "texture": "tables/storm-lantern.webp",
-    "teak": "#5A3520",
-    "teakLight": "#8C5A34",
-    "teakDark": "#2A170C",
-    "felt": "#2A3F8C",
-    "feltDark": "#1B2A63",
-    "stain": "#2A170C",
-    "teakGloss": 0.7,
-    "feltGloss": 0.03,
-    "feltNoise": 0.07
   },
   "ui": {
     "stroke": "tally",

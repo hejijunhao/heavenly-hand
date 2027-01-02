@@ -38,31 +38,41 @@ function sceneOf(id: string, description: string, driver: Driver): Scene {
 }
 
 function claimScene(): Scene {
-  // The seat on the player's left deals and throws C6. The player holds
-  // C4 C5 C6 C6 C7, so core offers a pong, two chows and a pass. The player
-  // was dealt a flower and an animal, which are already on the table.
+  // The player deals and throws a loose wind; the next two seats draw and
+  // throw tiles nobody wants; then the seat on the player's left throws C6.
+  // The player holds C4 C5 C6 C6 C7, so core offers a pong, two chows and a
+  // pass. The player was dealt a flower and an animal, already on the table.
+  // The player is East here, as in the other two scenes.
   const driver = start({
     seed: 1,
-    firstDealer: 3,
+    firstDealer: 0,
     maxHands: null,
     wall: {
-      dealer: 3,
+      dealer: 0,
       hands: [
         "C4 C5 C6 C6 C7 D2 D3 B5 B5 HZ HZ F1 AC",
         "C1 C9 D1 D5 D9 B1 B4 B9 HS HW HN HF HB",
         "C2 C8 D4 D7 D8 B2 B6 B8 HE HS HW HF S3",
         "C1 C3 C6 C9 D1 D6 D9 B3 B7 HE HN HB HB",
       ],
-      front: "B9",
+      front: "HN C9 B9 D9",
       back: "D4 B7 D8",
     },
   });
-  need(isAsked(driver, 3), "claim: the dealer should be on turn");
+  const quiet = function (seat: number, code: string): void {
+    need(isAsked(driver, seat), "claim: seat " + seat + " should be on turn");
+    discard(driver, seat, code);
+    for (let other = 0; other < 4; other++) need(other === (seat + 1) % 4 || !isAsked(driver, other), "claim: nobody should be asked about " + code);
+  };
+  quiet(0, "HN");
+  quiet(1, "C9");
+  quiet(2, "B9");
+  need(isAsked(driver, 3), "claim: the seat on the left should be on turn");
   discard(driver, 3, "C6");
   need(isAsked(driver, 0), "claim: the player should be asked");
   const types = optionTypes(driver, 0);
   need(types.join(",") === "pong,chow,pass", "claim: options are " + types.join(","));
-  return sceneOf("claim", "The seat on your left throws C6. You may pong it, chow it two ways, or pass.", driver);
+  return sceneOf("claim", "Three discards in, the seat on your left throws C6. You may pong it, chow it two ways, or pass.", driver);
 }
 
 function winScene(): Scene {

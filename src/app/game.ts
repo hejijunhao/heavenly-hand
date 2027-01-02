@@ -10,7 +10,7 @@
 
 import feelJson from "../../config/feel.json";
 import scenesJson from "../../config/scenes.json";
-import tableJson from "../../config/table.json";
+import layoutJson from "../../config/layout.json";
 import type { GameEvent, Intent } from "../core/index";
 import { defaultCatalog } from "../data/catalog";
 import { attachTouch } from "../input/touch";
@@ -65,7 +65,7 @@ export function boot(): void {
     canvas: canvas,
     tileset: tileset,
     atlas: atlas,
-    layout: tableJson,
+    layouts: layoutJson,
     motion: feelJson.motion,
     resolution: feelJson.resolution,
     hit: feelJson.input,
@@ -79,7 +79,11 @@ export function boot(): void {
   /** An intent has been sent and nothing has come back yet. */
   let locked = false;
   let autoLeft = params.auto;
+  /** ?screen=results or final: keep answering for the player until the hand, or the game, is over. */
+  let autoUntil: string | null = params.screen === "results" ? "handEnd" : params.screen === "final" ? "gameEnd" : null;
   let ready = false;
+  /** A menu page to open over the game once it has settled, or null. */
+  let menuWhenSettled: string | null = null;
   let wasSettled = false;
   let events = 0;
   let clock = 0;
@@ -139,7 +143,7 @@ export function boot(): void {
 
   const menuState = function (): MenuState {
     return {
-      inGame: session !== null && model.phase !== "idle",
+      inGame: session !== null,
       themes: THEMES.map(function (t: Theme): { id: string; name: string } {
         return { id: t.id, name: t.name };
       }),
@@ -172,7 +176,7 @@ export function boot(): void {
       ui.openMenu(menuState());
     },
     onPlay: function (): void {
-      if (session !== null && model.phase !== "idle") ui.closeMenu();
+      if (session !== null) ui.closeMenu();
       else startGame(randomSeed(), null);
     },
     onNewGame: function (): void {
@@ -217,11 +221,15 @@ export function boot(): void {
     },
   });
 
-  const portrait = window.matchMedia("(orientation: portrait)");
   const resize = function (): void {
     renderer.resize();
     const view = renderer.viewport();
-    ui.setHandHeight(view.height - renderer.tableRect()[3]);
+    ui.setLayout({
+      orientation: renderer.orientation(),
+      cards: renderer.cards(),
+      handTop: view.height - renderer.handTop(),
+      tableBottom: view.height - renderer.tableRect()[3],
+    });
   };
   window.addEventListener("resize", resize);
   window.addEventListener("orientationchange", resize);
@@ -289,15 +297,27 @@ export function boot(): void {
     const dt = Math.min(100, Math.max(0, now - last));
     last = now;
     clock += dt;
-    pacer.paused = ui.menuOpen() || portrait.matches;
+    pacer.paused = ui.menuOpen();
     pacer.tick(dt);
     const nowSettled = settled();
     if (nowSettled !== wasSettled) {
       wasSettled = nowSettled;
       refresh();
     }
-    if (nowSettled && autoLeft > 0 && model.request !== null && !ui.menuOpen()) {
-      if (step()) autoLeft--;
+    if (nowSettled && model.request !== null && !ui.menuOpen()) {
+      if (autoUntil !== null) {
+        const reached = autoUntil === "handEnd" ? model.request.context === "handEnd" : model.phase === "gameEnd";
+        if (reached) autoUntil = null;
+        else step();
+      } else if (autoLeft > 0 && step()) {
+        autoLeft--;
+      }
+    }
+    if (nowSettled && autoUntil === "gameEnd" && model.phase === "gameEnd") autoUntil = null;
+    // ?screen=menu over a game: the menu goes up once the game behind it has reached the player's first decision.
+    if (menuWhenSettled !== null && nowSettled && model.request !== null) {
+      ui.openMenu(menuState(), menuWhenSettled);
+      menuWhenSettled = null;
     }
     renderer.frame(clock, dt);
     requestAnimationFrame(frame);
@@ -305,13 +325,24 @@ export function boot(): void {
 
   resize();
   refresh();
+  const bootScreen = document.getElementById("boot");
   applyTheme(theme).then(function (): void {
     resize();
     ready = true;
-    const scene = findScene(params.scene);
+    requestAnimationFrame(frame);
+    // ?screen=loading keeps the boot screen up, for a look at it.
+    if (params.screen === "loading") return;
+    if (bootScreen !== null) bootScreen.remove();
+
+    let scene = findScene(params.scene);
+    if (scene === null && params.seed === null && params.screen === "results") scene = findScene("win");
     if (scene !== null) startGame(scene.seed, scene);
     else if (params.seed !== null) startGame(params.seed, null);
-    else ui.openMenu(menuState());
-    requestAnimationFrame(frame);
+    else if (params.screen === "final") startGame(7, null);
+
+    const page = params.screen === "settings" || params.screen === "theme" ? params.screen : "main";
+    const wantMenu = params.screen === "menu" || page !== "main";
+    if (session === null) ui.openMenu(menuState(), page);
+    else if (wantMenu) menuWhenSettled = page;
   });
 }

@@ -119,7 +119,7 @@ Everything is physically based and slightly thickened, as if the world were made
 | **Environment** | Built like dioramas: squat buildings with bevelled corners, foliage as clustered rounded leaves, a slightly curved horizon | Rounded miniatures, wet and teal, with tiny warm windows |
 | **Brass** | Not used | Shen's alone. Mirror-polished, sharp-edged, the only hard corners in the game |
 
-**The table surface.** The spec asks for a teak table and felt. The Sunshower key art shows exactly that: a teak frame around an inset of deep green felt. Build it that way. The felt is matte and slightly fuzzy so glossy tiles pop against it.
+**The play space (no table).** The first build had a teak table with a felt inset. After the M2 screen review Phil asked for it to be more abstract: "it could just be a space in the centre". The build now has no table, rails or felt. The tiles lie on open ground in a soft-edged disc of deep colour (a deepened Meadow toward Crater Teal in Sunshower, Deep Indigo in Storm Lantern) with a faint lit rim, so cream tiles still pop against it. The table rows in the materials table above describe the world and the concept art, not a mesh in v1.
 
 **Open question: tile backs.** The written direction and the lore both say honey bamboo backs for the default set. Several concept images that Phil approved show green backs. The back colour is theme data, so either is cheap. Build honey bamboo first and show both at the first tile screen review.
 
@@ -128,7 +128,7 @@ Everything is physically based and slightly thickened, as if the world were made
 > - **Gloss without clearcoat:** do not use `MeshPhysicalMaterial` clearcoat on mobile. Use a standard material (or a small custom shader) with a prefiltered environment map for the soft highlight, plus a fresnel rim term. The environment map is a small baked image per theme: a bright sky with one sun for Sunshower, a teal dome with one amber source for Storm Lantern.
 > - **Light through things:** the amber glow at a tile's thin edge and the inner light of jade are faked with a fresnel-weighted emissive tint or wrapped diffuse. No real subsurface scattering.
 > - **Squash and stretch** is a per-instance scale on the instance matrix, driven by the animation system.
-> - **Table:** one mesh with baked ambient occlusion and grain in its texture. Felt is a second material or a masked region of the same texture.
+> - **Ground and centre:** one unlit plane in one draw call: a wash from the theme's inner colour to its outer colour, slow dapples of light, and the centre disc with its rim. Colours and strengths are theme data; the disc's place and size come from the layout in use.
 > - **Material parameters** (colours, roughness, rim strength, emissive tint) live in theme data, not in shader code, so a later Unity port can reproduce them.
 > - **Textures** are authored as PNG (tile faces as SVG source with exported atlas PNGs) and may be delivered as KTX2 or WebP. Nothing is stored in a three.js-specific format.
 

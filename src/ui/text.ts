@@ -53,8 +53,6 @@ export const TEXT = {
   from: "from",
   finalScores: "Final scores",
   roundOver: "The round is over",
-  rotate: "Turn your phone sideways",
-  rotateDetail: "Heavenly Hand is played in landscape.",
   dealerKeeps: "East keeps the deal",
   dealPasses: "The deal passes",
   menu: "Menu",

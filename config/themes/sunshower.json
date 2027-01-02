@@ -53,6 +53,12 @@
       "dappleStrength": 0.3,
       "dappleScale": 0.09
     },
+    "centre": {
+      "color": "#1F6F58",
+      "mix": 0.92,
+      "rim": "#FFC24D",
+      "rimStrength": 0.16
+    },
     "shadow": {
       "color": "#27305E",
       "opacity": 0.5
@@ -70,24 +76,8 @@
         0.12,
         0.05
       ],
-      "area": [
-        37,
-        18
-      ],
       "additive": false
     }
-  },
-  "table": {
-    "texture": "tables/sunshower.webp",
-    "teak": "#7C4421",
-    "teakLight": "#B9793F",
-    "teakDark": "#4E2A10",
-    "felt": "#2F6B45",
-    "feltDark": "#1F4A30",
-    "stain": "#E3B273",
-    "teakGloss": 0.45,
-    "feltGloss": 0.02,
-    "feltNoise": 0.07
   },
   "ui": {
     "stroke": "hairline",

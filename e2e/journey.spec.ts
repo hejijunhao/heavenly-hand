@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import type { CDPSession, Locator, Page } from "@playwright/test";
 
-// The journey: a phone in landscape, 844 x 390, touch only.
+// The journey: a phone, touch only. It runs in both orientations (see
+// playwright.config.ts): upright at 390 x 844, which is the first layout, and
+// on its side at 844 x 390.
 //
 // Everything the player does here is a real touch: taps and flicks on the
 // canvas, taps on the buttons. window.__hh is used to look, not to act: where
@@ -21,6 +23,14 @@ interface Ask {
   others: number;
   hand: number;
   phase: string;
+}
+
+function size(page: Page): { width: number; height: number } {
+  return page.viewportSize() as { width: number; height: number };
+}
+
+function upright(page: Page): boolean {
+  return size(page).width < size(page).height;
 }
 
 async function ready(page: Page): Promise<void> {
@@ -84,8 +94,8 @@ async function pressChoice(page: Page, key: string): Promise<void> {
   const box = await settledBox(chip);
   expect(Math.min(box.width, box.height), key + " is at least 48 px on its short side").toBeGreaterThanOrEqual(48);
   expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(844);
-  expect(box.y + box.height).toBeLessThanOrEqual(390);
+  expect(box.x + box.width).toBeLessThanOrEqual(size(page).width);
+  expect(box.y + box.height).toBeLessThanOrEqual(size(page).height);
   await chip.tap();
 }
 
@@ -111,7 +121,9 @@ async function playHandByTouch(page: Page, cdp: CDPSession): Promise<{ taps: num
         await expect.poll(() => page.evaluate(() => window.__hh.selected)).toBe(id);
         const lifted = await centreOf(page, id);
         expect(lifted.y, "a selected tile lifts").toBeLessThan(at.y - 4);
-        await page.touchscreen.tap(lifted.x, lifted.y);
+        // The second tap goes on the enlarged tile one time and on its place in the row the next.
+        if (done.taps % 2 === 0) await page.touchscreen.tap(lifted.x, lifted.y);
+        else await page.touchscreen.tap(at.x, at.y);
         done.taps++;
       } else {
         await flickUp(cdp, at.x, at.y);
@@ -128,7 +140,7 @@ async function playHandByTouch(page: Page, cdp: CDPSession): Promise<{ taps: num
   throw new Error("the hand did not end");
 }
 
-test.describe("Heavenly Hand at 844 x 390, touch", () => {
+test.describe("Heavenly Hand on a phone, touch", () => {
   test("menu has Play, Settings and Theme, and the theme switches without a reload", async ({ page }) => {
     await page.goto("/?" + FAST);
     await ready(page);
@@ -172,6 +184,7 @@ test.describe("Heavenly Hand at 844 x 390, touch", () => {
     await expect.poll(() => page.evaluate(() => window.__hh.model.phase)).not.toBe("idle");
     await expect(page.locator(".hh-card")).toHaveCount(3);
     await expect(page.locator(".hh-info-wall")).toBeVisible();
+    await expect(page.locator("#ui")).toHaveAttribute("data-orientation", upright(page) ? "portrait" : "landscape");
 
     // The menu button pauses the table and Resume returns to it.
     await page.locator(".hh-menu-button").tap();
@@ -259,11 +272,13 @@ test.describe("Heavenly Hand at 844 x 390, touch", () => {
     const chips = page.locator(".hh-actions .hh-chip");
     await expect(chips).toHaveCount(4);
     expect(await chips.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-kind")))).toEqual(["pong", "chow", "chow", "pass"]);
+    const handTop = await page.evaluate(() => Math.min(...window.__hh.model.seats[0].concealed.map((tile) => (window.__hh.tileRect(tile.id) as number[])[1])));
     for (let i = 0; i < 4; i++) {
       const box = await settledBox(chips.nth(i));
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
-      expect(box.x + box.width).toBeLessThanOrEqual(844);
-      expect(box.y + box.height).toBeLessThanOrEqual(390);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size(page).width);
+      expect(box.y + box.height, "the buttons sit above the hand").toBeLessThanOrEqual(handTop);
     }
     // Each chow shows its three tiles.
     await expect(chips.nth(1).locator(".hh-tile")).toHaveCount(3);
@@ -278,6 +293,8 @@ test.describe("Heavenly Hand at 844 x 390, touch", () => {
     expect(state.context).toBe("turn");
     expect(state.others).toBe(0);
     expect(state.discards).toBe(11);
+    // The claimed tile left the river for the player's melds: three discards lie there, not four.
+    expect(await page.evaluate(() => window.__hh.model.river.length)).toBe(3);
   });
 
   test("scene=win offers Win and shows the tally", async ({ page }) => {
@@ -337,46 +354,181 @@ test.describe("Heavenly Hand at 844 x 390, touch", () => {
     expect(counters.pixelRatio).toBeLessThanOrEqual(2);
   });
 
-  test("in portrait the player gets a rotate hint and the table waits", async ({ page }) => {
-    await page.goto("/?seed=11&" + FAST);
+  test("the seat winds stay put for a whole hand, and the player is East in every scene", async ({ page }) => {
+    const winds = (): Promise<string[]> =>
+      page.evaluate(() => [0, 1, 2, 3].map((seat) => (document.querySelector('.hh-seat[data-seat="' + seat + '"] .hh-wind') as HTMLElement).getAttribute("data-wind") || ""));
+    for (const scene of ["deal", "claim", "win"]) {
+      await page.goto("/?scene=" + scene + "&" + FAST);
+      await ready(page);
+      await waiting(page);
+      expect(await winds(), scene).toEqual(["E", "S", "W", "N"]);
+    }
+    // Through a whole hand the labels never move, whoever is on turn.
+    await page.goto("/?seed=11&speed=40&scale=0.5");
     await ready(page);
-    const hint = page.locator(".hh-rotate");
-    await expect(hint).toBeHidden();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(hint).toBeVisible();
-    await expect(hint).toContainText("Turn your phone sideways");
-    const box = await hint.boundingBox();
-    expect(box!.width).toBe(390);
-    expect(box!.height).toBe(844);
-    await page.waitForTimeout(300);
-    const events = await page.evaluate(() => window.__hh.counters.events);
-    await page.waitForTimeout(800);
-    expect(await page.evaluate(() => window.__hh.counters.events), "nothing plays while the hint is up").toBe(events);
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(hint).toBeHidden();
     await waiting(page);
+    const first = await winds();
+    const dealer = await page.evaluate(() => window.__hh.model.dealer);
+    expect(first[dealer]).toBe("E");
+    expect(first.slice().sort()).toEqual(["E", "N", "S", "W"]);
+    let turns = 0;
+    for (let guard = 0; guard < 300; guard++) {
+      await waiting(page);
+      expect(await winds(), "turn " + turns).toEqual(first);
+      if ((await ask(page)).context === "handEnd") break;
+      expect(await page.evaluate(() => window.__hh.step())).toBe(true);
+      await page.waitForFunction(() => !window.__hh.waiting || window.__hh.model.ended !== null, null, { timeout: 30000 });
+      turns++;
+    }
+    expect(turns).toBeGreaterThan(3);
+    // With the result up the hand is still the same hand, so the winds are still the same.
+    await expect(page.locator(".hh-result")).toBeVisible();
+    expect(await winds()).toEqual(first);
+    // They move only when the next hand starts, and then they follow its dealer.
+    await pressChoice(page, "nextHand");
+    await expect.poll(() => page.evaluate(() => window.__hh.model.hand)).toBe(1);
+    const next = await winds();
+    expect(next[await page.evaluate(() => window.__hh.model.dealer)]).toBe("E");
   });
 
-  test("the layout keeps inside the safe area", async ({ page }) => {
+  test("the selected tile is shown larger above the hand, and the hand never leaves the screen", async ({ page }) => {
+    await page.goto("/?scene=deal&" + FAST);
+    await ready(page);
+    await waiting(page);
+    const view = size(page);
+    const ids = await page.evaluate(() => window.__hh.model.seats[0].concealed.map((tile) => tile.id));
+    expect(ids).toHaveLength(14);
+    const rects = await page.evaluate(() => window.__hh.model.seats[0].concealed.map((tile) => window.__hh.tileRect(tile.id) as number[]));
+    for (const rect of rects) {
+      expect(rect[0], "left edge").toBeGreaterThanOrEqual(0);
+      expect(rect[2], "right edge").toBeLessThanOrEqual(view.width);
+      expect(rect[3], "bottom edge").toBeLessThanOrEqual(view.height);
+      expect(rect[3] - rect[1], "taller than wide").toBeGreaterThan(rect[2] - rect[0]);
+    }
+    const width = rects[0][2] - rects[0][0];
+    if (upright(page)) {
+      expect(width).toBeGreaterThan(24);
+      expect(width).toBeLessThan(34);
+    } else {
+      expect(width).toBeGreaterThanOrEqual(40);
+    }
+    // The first, a middle and the last tile: each is shown larger and whole, above its place in the row.
+    for (const index of [0, 6, 13]) {
+      const rest = rects[index];
+      await page.touchscreen.tap((rest[0] + rest[2]) / 2, (rest[1] + rest[3]) / 2);
+      await expect.poll(() => page.evaluate(() => window.__hh.selected)).toBe(ids[index]);
+      const shown = (await page.evaluate((id) => window.__hh.tileRect(id), ids[index])) as number[];
+      expect(shown[0]).toBeGreaterThanOrEqual(0);
+      expect(shown[2]).toBeLessThanOrEqual(view.width);
+      expect(shown[1]).toBeLessThan(rest[1]);
+      expect(shown[2] - shown[0]).toBeGreaterThan((rest[2] - rest[0]) * 1.08);
+      if (upright(page)) {
+        expect(shown[2] - shown[0], "about twice the size").toBeGreaterThan((rest[2] - rest[0]) * 1.7);
+        expect(shown[3], "clear of the row").toBeLessThanOrEqual(rest[1] + 2);
+      }
+    }
+    // A tap away from the hand puts the tile back.
+    await page.touchscreen.tap(view.width / 2, view.height * 0.45);
+    await expect.poll(() => page.evaluate(() => window.__hh.selected)).toBe(-1);
+    expect(await page.evaluate(() => window.__hh.model.seats[0].concealed.length)).toBe(14);
+  });
+
+  test("every page can be reached by its address", async ({ page }) => {
+    // ?screen=loading holds the boot screen.
+    await page.goto("/?screen=loading");
+    await ready(page);
+    await expect(page.locator("#boot")).toBeVisible();
+    await expect(page.locator("#boot svg path")).toHaveCount(2);
+
+    await page.goto("/?screen=menu&" + FAST);
+    await ready(page);
+    await expect(page.locator("#boot")).toHaveCount(0);
+    await expect(page.locator(".hh-menu")).toHaveAttribute("data-page", "main");
+    await expect(page.locator('[data-menu="play"]')).toContainText("Play");
+
+    await page.goto("/?screen=settings&" + FAST);
+    await ready(page);
+    await expect(page.locator(".hh-menu")).toHaveAttribute("data-page", "settings");
+    await expect(page.locator("[data-speed]")).toHaveCount(3);
+
+    await page.goto("/?screen=theme&" + FAST);
+    await ready(page);
+    await expect(page.locator(".hh-menu")).toHaveAttribute("data-page", "theme");
+    await expect(page.locator(".hh-menu [data-theme]")).toHaveCount(2);
+
+    // The menu over a game in progress: the pause menu.
+    await page.goto("/?scene=deal&screen=menu&" + FAST);
+    await ready(page);
+    await expect(page.locator('[data-menu="play"]')).toContainText("Resume");
+
+    await page.goto("/?screen=results&" + FAST);
+    await ready(page);
+    const result = page.locator(".hh-result");
+    await expect(result).toBeVisible();
+    await expect(result.locator(".hh-title")).toHaveText("You win");
+    await expect(result.locator('[data-choice="nextHand"]')).toBeVisible();
+    // The result fits the screen.
+    const view = size(page);
+    for (const selector of [".hh-title", ".hh-hand", ".hh-tally", '[data-choice="nextHand"]']) {
+      const box = await settledBox(result.locator(selector));
+      expect(box.x, selector).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, selector).toBeLessThanOrEqual(view.width);
+      expect(box.y, selector).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, selector).toBeLessThanOrEqual(view.height);
+    }
+  });
+
+  test("the layout keeps inside the screen in this orientation", async ({ page }) => {
     await page.goto("/?scene=claim&" + FAST);
     await ready(page);
     await waiting(page);
-    // Every piece of HUD is inside the viewport, and the hand sits above its bottom edge.
-    for (const selector of [".hh-info", ".hh-menu-button", ".hh-seat-across", ".hh-seat-left", ".hh-seat-right", ".hh-seat-self", ".hh-actions"]) {
+    const view = size(page);
+    await expect(page.locator(".hh-rotate")).toHaveCount(0);
+    // Every piece of HUD is inside the viewport.
+    for (const selector of [".hh-info", ".hh-menu-button", ".hh-seat-self .hh-seat-label", ".hh-actions"]) {
       const box = await page.locator(selector).boundingBox();
       expect(box, selector).not.toBeNull();
       expect(box!.x, selector).toBeGreaterThanOrEqual(0);
       expect(box!.y, selector).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width, selector).toBeLessThanOrEqual(844);
-      expect(box!.y + box!.height, selector).toBeLessThanOrEqual(390);
+      expect(box!.x + box!.width, selector).toBeLessThanOrEqual(view.width);
+      expect(box!.y + box!.height, selector).toBeLessThanOrEqual(view.height);
     }
-    const rects = await page.evaluate(() => window.__hh.model.seats[0].concealed.map((tile) => window.__hh.tileRect(tile.id)));
-    for (const rect of rects) {
-      expect(rect).not.toBeNull();
-      expect(rect![0]).toBeGreaterThanOrEqual(0);
-      expect(rect![2]).toBeLessThanOrEqual(844);
-      expect(rect![3]).toBeLessThanOrEqual(390);
-      expect(rect![2] - rect![0], "a hand tile is a touch target").toBeGreaterThanOrEqual(40);
+    // Opponents are cards at the top, the left and the right, each with its label, all on screen.
+    const cards: { [side: string]: { x: number; y: number; width: number; height: number } } = {};
+    for (const side of ["across", "left", "right"]) {
+      // A card dips when its seat discards; measure it at rest.
+      const card = await settledBox(page.locator(".hh-seat-" + side + " .hh-card"));
+      const label = await page.locator(".hh-seat-" + side + " .hh-seat-label").boundingBox();
+      for (const box of [card, label]) {
+        expect(box, side).not.toBeNull();
+        expect(box!.x, side).toBeGreaterThanOrEqual(0);
+        expect(box!.y, side).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, side).toBeLessThanOrEqual(view.width);
+        expect(box!.y + box!.height, side).toBeLessThanOrEqual(view.height);
+      }
+      expect(card!.width * 4).toBeCloseTo(card!.height * 3, 0);
+      cards[side] = card!;
+    }
+    expect(Math.abs(cards.across.x + cards.across.width / 2 - view.width / 2)).toBeLessThan(3);
+    expect(cards.left.x + cards.left.width).toBeLessThan(view.width / 2);
+    expect(cards.right.x).toBeGreaterThan(view.width / 2);
+    expect(cards.across.y).toBeLessThan(cards.left.y);
+    // Each opponent's card says how many tiles it holds; the hands themselves are not drawn.
+    expect(await page.locator(".hh-count").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-count")))).toEqual(["13", "13", "13"]);
+    // The HUD is one hairline of text at the top.
+    const info = await page.locator(".hh-info").boundingBox();
+    expect(info!.y + info!.height).toBeLessThan(40);
+    // The river is in the middle: every discard lies between the across card and the hand.
+    const river = await page.evaluate(() => window.__hh.model.river.map((entry) => window.__hh.tileRect(entry.tile.id) as number[]));
+    expect(river).toHaveLength(4);
+    const hand = await page.evaluate(() => window.__hh.model.seats[0].concealed.map((tile) => window.__hh.tileRect(tile.id) as number[]));
+    const handTop = Math.min(...hand.map((rect) => rect[1]));
+    for (const rect of river) {
+      expect(rect[0]).toBeGreaterThanOrEqual(0);
+      expect(rect[2]).toBeLessThanOrEqual(view.width);
+      expect(rect[1]).toBeGreaterThan(cards.across.y);
+      expect(rect[3]).toBeLessThan(handTop);
+      expect(rect[2] - rect[0], "a discard is readable").toBeGreaterThanOrEqual(18);
     }
     // No text under 14 px.
     const small = await page.evaluate(() => {

@@ -52,6 +52,8 @@ export interface TableModel {
   scores: number[];
   /** Seat that last drew or claimed. -1 before the first draw. */
   turn: number;
+  /** Every discard still lying in the middle, in the order it was thrown. A claimed tile leaves it. */
+  river: { seat: number; tile: Tile }[];
   lastDiscard: { seat: number; id: number } | null;
   /** The open request for this client's seat. */
   request: IntentRequestedEvent | null;
@@ -88,6 +90,7 @@ export function createTableModel(): TableModel {
     wallLeft: 0,
     scores: [0, 0, 0, 0],
     turn: -1,
+    river: [],
     lastDiscard: null,
     request: null,
     rejected: null,
@@ -129,6 +132,15 @@ function removeById(tiles: Tile[], id: number): boolean {
     }
   }
   return false;
+}
+
+function removeFromRiver(model: TableModel, id: number): void {
+  for (let i = model.river.length - 1; i >= 0; i--) {
+    if (model.river[i].tile.id === id) {
+      model.river.splice(i, 1);
+      return;
+    }
+  }
 }
 
 function hasId(tiles: Tile[], id: number): boolean {
@@ -197,6 +209,7 @@ export function applyEvent(model: TableModel, event: GameEvent): void {
       model.dealerStreak = event.dealerStreak;
       model.wallLeft = event.wallSize - event.deadWall;
       model.turn = -1;
+      model.river = [];
       model.lastDiscard = null;
       model.won = null;
       model.scored = null;
@@ -248,6 +261,7 @@ export function applyEvent(model: TableModel, event: GameEvent): void {
       removeById(seat.concealed, event.tile.id);
       seat.drawnId = -1;
       seat.discards.push(copyTile(event.tile));
+      model.river.push({ seat: event.seat, tile: copyTile(event.tile) });
       model.lastDiscard = { seat: event.seat, id: event.tile.id };
       model.wallLeft = event.wallLeft;
       note(model, event.tile);
@@ -257,6 +271,7 @@ export function applyEvent(model: TableModel, event: GameEvent): void {
     case "claimed": {
       const seat = model.seats[event.seat];
       removeById(model.seats[event.from].discards, event.tile.id);
+      removeFromRiver(model, event.tile.id);
       for (const tile of event.meld.tiles) removeById(seat.concealed, tile.id);
       seat.drawnId = -1;
       seat.melds.push(copyMeld(event.meld));
@@ -287,7 +302,10 @@ export function applyEvent(model: TableModel, event: GameEvent): void {
     }
     case "won": {
       const seat = model.seats[event.seat];
-      if (event.from !== null) removeById(model.seats[event.from].discards, event.tile.id);
+      if (event.from !== null) {
+        removeById(model.seats[event.from].discards, event.tile.id);
+        removeFromRiver(model, event.tile.id);
+      }
       seat.concealed = copyTiles(event.concealed);
       seat.drawnId = -1;
       seat.melds = copyMelds(event.melds);

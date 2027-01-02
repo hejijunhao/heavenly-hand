@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { windOfSeat } from "../src/core/index";
 import type { GameEvent, Tile } from "../src/core/index";
 import { PLAYER, TILE_COUNT, applyEvent, createTableModel, locate } from "../src/table/model";
 import type { TableModel } from "../src/table/model";
@@ -174,6 +175,50 @@ describe("table model", () => {
     const places = new Set<string>();
     for (let id = 0; id < TILE_COUNT; id++) places.add(locate(model, id));
     expect(places.has("wall")).toBe(true);
+  });
+
+  it("keeps the river: every discard in the order thrown, less the ones that were claimed", () => {
+    for (const stream of streams) {
+      let thrown: number[] = [];
+      replay(stream, (model, event) => {
+        if (event.type === "handStarted") thrown = [];
+        if (event.type === "discarded") thrown.push(event.tile.id);
+        if (event.type === "claimed") thrown = thrown.filter((id) => id !== event.tile.id);
+        if (event.type === "won" && event.from !== null) thrown = thrown.filter((id) => id !== event.tile.id);
+        expect(model.river.map((entry) => entry.tile.id), stream.name + " event " + event.seq).toEqual(thrown);
+        // The river is the four seats' discards, merged.
+        const perSeat = model.seats.reduce((sum, seat) => sum + seat.discards.length, 0);
+        expect(model.river.length).toBe(perSeat);
+        for (const entry of model.river) expect(model.seats[entry.seat].discards.some((tile) => tile.id === entry.tile.id)).toBe(true);
+        if (model.lastDiscard !== null) expect(model.river[model.river.length - 1].tile.id).toBe(model.lastDiscard.id);
+      });
+    }
+  });
+
+  it("keeps every seat's wind fixed for the whole of a hand", () => {
+    // A seat's wind is (seat - dealer + 4) mod 4, and the dealer is told once, by handStarted.
+    // Nothing between two handStarted events may move it, whoever is on turn and however the hand ends.
+    let hands = 0;
+    for (const stream of streams) {
+      let dealer = -1;
+      let hand = -1;
+      replay(stream, (model, event) => {
+        if (event.type === "gameStarted") return;
+        if (event.type === "handStarted") {
+          dealer = event.dealer;
+          hand = event.hand;
+          hands++;
+        }
+        expect(model.dealer, stream.name + " event " + event.seq + " (" + event.type + ")").toBe(dealer);
+        expect(model.hand, stream.name + " event " + event.seq).toBe(hand);
+        const winds = [0, 1, 2, 3].map((seat) => windOfSeat(seat, model.dealer));
+        expect(winds.slice().sort()).toEqual([0, 1, 2, 3]);
+        expect(winds[dealer]).toBe(0);
+        // The deal passing is announced by handEnded but takes effect only with the next hand.
+        if (event.type === "handEnded") expect(model.dealer).toBe(dealer);
+      });
+    }
+    expect(hands).toBeGreaterThan(40);
   });
 
   it("starts clean when a new game starts", () => {

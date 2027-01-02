@@ -3,7 +3,7 @@
 Game data, as JSON. Two kinds live here:
 
 - **What core reads**: `rules/` and `ai.json`. Integer values only. Nothing in `src/core/` hardcodes these numbers, and a port loads the same files. `src/data/catalog.ts` loads them into the catalog that core is handed. Core validates the catalog when a game is created (`src/core/config.ts`) and refuses one with problems.
-- **What the client reads** (from M2): `feel.json`, `table.json`, `themes/`, `tilesets/`, `opponents.json` and `scenes.json`. Pacing, motion, layout, looks and test scenes. These never reach core, and they use decimals where a length, a colour strength or a time needs one.
+- **What the client reads** (from M2): `feel.json`, `layout.json`, `themes/`, `tilesets/`, `opponents.json` and `scenes.json`. Pacing, motion, layout, looks and test scenes. These never reach core, and they use decimals where a length, a colour strength or a time needs one.
 
 The client files are described after the core ones, below.
 
@@ -90,22 +90,26 @@ How the game moves. Times are milliseconds at normal pace.
 | `resolution.maxDpr` | Device pixel ratio cap |
 | `resolution.minScale`, `stepDown`, `stepUp`, `lowFps`, `highFps`, `windowMs`, `settleMs` | Adaptive resolution: the scale steps down when the frame rate over a window is under `lowFps`, and back up after `settleMs` at `highFps` |
 
-## table.json
+## layout.json
 
-Where things are. The unit is one tile width; x runs to the player's right, z towards the player.
+Where things are, twice over: a `portrait` layout and a `landscape` layout of the same shape. A viewport narrower than `portraitBelowAspect` (width over height) gets the portrait one. The unit is one tile width; x runs to the player's right, z towards the player. There is no table: the layout is a river in the middle, a zone for each seat, and the hand on a rail.
 
 | Field | Meaning |
 | --- | --- |
-| `table` | The slab: half width, far and near edges, thickness, corner radius, width of the teak frame |
-| `camera.fov`, `pitch`, `target`, `near`, `far` | The play camera. `pitch` is degrees below the horizontal |
-| `camera.fit` | The box that must stay in view: the playing area and the height of a standing tile |
-| `camera.marginPx` | Screen margins for the table: above it (room for the across card), at the sides, and between it and the hand |
-| `rail` | The player's hand: the largest a tile may be on screen, side and bottom margins in pixels, the tilt, the spacing, the gap before the drawn tile, and how far a selected tile lifts |
+| `camera.fov`, `pitch`, `near`, `far` | The play camera. `pitch` is degrees below the horizontal. The camera is pulled back until everything below fits |
+| `camera.align` | `bottom` sits the play space just above the hand; `centre` centres it in the room there is |
+| `camera.marginPx` | Room kept clear of tiles: under the top edge (the HUD line), at the sides, and between the play space and the hand (where a selected tile is shown) |
+| `camera.cardPx` | Room a portrait card and its label take around the card's anchor, so the fit keeps them on screen |
+| `rail.distance` | How far in front of the camera the hand is, in world units. Nearer than anything in the play space |
+| `rail.maxTilePx`, `sidePx`, `bottomPx`, `tiltDeg`, `pitch`, `drawnGap` | The hand: the largest a tile may be on screen, side and bottom margins in pixels, the tilt, the spacing, the gap before the drawn tile. The tile size is whatever lets fourteen fit |
+| `rail.selectScale`, `selectGapPx` | A selected tile is shown this many times larger, this far above the row. A negative gap overlaps the row: a lift in place |
 | `pitch`, `rowPitch`, `meldGap` | Spacing of tiles in a row, of rows, and between two melds |
-| `rows` | The long edges: where the across seat's melds and hand sit, where the player's melds and bonus tiles sit, and how far the rows reach |
-| `sides` | The short ends: hand column, the block for melds and bonus tiles, the discard block |
-| `centre` | The discard blocks of the player and the across seat |
-| `spawn` | Where a tile appears from when it is drawn: how far beyond its seat's edge and how high |
+| `river` | The shared discard area: columns, rows, the x of its middle and the z of its first row. It must hold every discard a hand can leave |
+| `seats[n].card` | Where seat n's portrait card is, as x and z. The card is drawn there by the UI and that seat's tiles appear from there. `null` for the player |
+| `seats[n].flows` | Zones where seat n's melds and bonus tiles are set down. `kind` is `melds`, `bonus` or `both`; `x` is the left edge and `z` the first row; rows wrap within `width` and step towards the player by `rowPitch`; `scale` is the tile size there; `align` is `left`, `right` or `centre` |
+| `centre` | The disc on the ground that the river lies in: its middle and a radius each way |
+
+`tests/layout.test.ts` checks that the river and the zones of a layout do not overlap, that real games lay out with no tile on another, and that both layouts fit nine phone sizes with the whole hand on screen.
 
 ## themes/
 
@@ -116,10 +120,10 @@ One file per theme. A theme is data only: switching theme changes no code. Colou
 | `tileset`, `tileBack`, `tileBackTint` | Which tile set, which of its backs, and a colour multiplied into the back |
 | `scene.sun`, `fill`, `lamp`, `rim` | The light rig: one directional light, a sky-over-ground fill, one point light (intensity 0 is off) and the rim term. Described in `src/render/lighting.ts` |
 | `scene.environment` | The numbers the gloss reflection is drawn from: a sky dome with one bright source |
-| `scene.backdrop`, `clear` | What is seen past the table |
+| `scene.backdrop`, `clear` | The ground: a wash from an inner to an outer colour, with dapples of light |
+| `scene.centre` | The disc where the discards lie: its colour, how much of it replaces the ground, and the colour and strength of its rim |
 | `scene.shadow` | Tint and strength of the contact shadows. Never grey |
-| `scene.rain` | Count, colour, size, speed, slant and area of the rain |
-| `table` | The table texture (a path under `assets/`), the colours it is built from by `pnpm assets`, and the gloss of teak and felt |
+| `scene.rain` | Count, colour, size, speed and slant of the rain. It falls on the play space of the layout in use |
 | `ui` | UI colours, font stacks, the bundled font files, the stroke style (`hairline` or `tally`), the portrait folder and any regrade filter per opponent |
 
 ## tilesets/
@@ -137,4 +141,4 @@ Who sits where (`seats`: right, across, left) and, per opponent, the name, the A
 
 ## scenes.json
 
-The three named scenes (`?scene=deal`, `claim`, `win`). Each is a seed, the first dealer, an explicit wall or `null`, and the intents that set it up, exactly like a golden scenario. Written by `pnpm scenes`; do not edit by hand.
+The three named scenes (`?scene=deal`, `claim`, `win`). Each is a seed, the first dealer (the player, in all three), an explicit wall or `null`, and the intents that set it up, exactly like a golden scenario. Written by `pnpm scenes`; do not edit by hand.

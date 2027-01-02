@@ -68,8 +68,6 @@ export interface RainConfig {
   height: number;
   /** Sideways drift per unit of fall, x and z. */
   slant: number[];
-  /** Width and depth of the area rained on. */
-  area: number[];
   /** Add the rain to what is behind it (bright rain on a dark scene) instead of painting over it. */
   additive: boolean;
 }
@@ -83,22 +81,18 @@ export interface SceneConfig {
   rim: RimConfig;
   environment: EnvironmentConfig;
   backdrop: BackdropConfig;
+  centre: CentreConfig;
   shadow: ShadowConfig;
   rain: RainConfig;
 }
 
-export interface TableLook {
-  /** Path under assets/. */
-  texture: string;
-  teak: string;
-  teakLight: string;
-  teakDark: string;
-  felt: string;
-  feltDark: string;
-  stain: string;
-  teakGloss: number;
-  feltGloss: number;
-  feltNoise: number;
+/** The centre of the play space: a soft disc on the ground where the discards lie. */
+export interface CentreConfig {
+  color: string;
+  /** How much of the disc's colour replaces the ground, 0 to 1. */
+  mix: number;
+  rim: string;
+  rimStrength: number;
 }
 
 export interface FontFile {
@@ -137,7 +131,6 @@ export interface Theme {
   /** Multiplied into the back, so one back image can serve a darker theme. */
   tileBackTint: string;
   scene: SceneConfig;
-  table: TableLook;
   ui: UiLook;
 }
 

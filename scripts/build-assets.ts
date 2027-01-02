@@ -4,7 +4,6 @@
 //              The PLACEHOLDER tile faces. Drawn with the functions of
 //              docs/tiles/placeholder/gen/build.js, which is loaded unchanged.
 //   portraits  assets/portraits/<theme>/<id>.webp, cut from docs/art/
-//   tables     assets/tables/<theme>.{png,webp}, from the theme's table colours
 //   glyphs     assets/ui/glyphs.json, the few CJK outlines the UI draws
 //
 // The outputs are committed, so the app build needs no image tools. PNG is the
@@ -252,86 +251,6 @@ async function buildPortraits(): Promise<string[]> {
   return lines;
 }
 
-// ------------------------------------------------------------------ tables
-
-function mulberry(seed: number): () => number {
-  let a = seed >>> 0;
-  return function (): number {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** The table top: teak with broad grain and ring stains, a felt inset, and occlusion where felt meets frame. */
-function tableSvg(table: any, layout: any): string {
-  const TW = 1024;
-  const TH = 512;
-  const worldW = layout.table.halfWidth * 2;
-  const worldD = layout.table.zNear - layout.table.zFar;
-  const fx = (layout.table.frame / worldW) * TW;
-  const fy = (layout.table.frame / worldD) * TH;
-  const r = mulberry(20270102);
-  const n = function (v: number): string {
-    return v.toFixed(1);
-  };
-  let grain = "";
-  for (let i = 0; i < 46; i++) {
-    const y = r() * TH;
-    const amp = 3 + r() * 9;
-    const light = r() < 0.4;
-    let d = "M -10," + n(y);
-    for (let x = 0; x <= TW + 128; x += 128) {
-      d += " Q " + n(x - 64) + "," + n(y + (r() - 0.5) * amp * 2) + " " + n(x) + "," + n(y + (r() - 0.5) * amp);
-    }
-    grain += '<path d="' + d + '" fill="none" stroke="' + (light ? table.teakLight : table.teakDark) + '" stroke-opacity="' +
-      n(0.12 + r() * 0.22) + '" stroke-width="' + n(1.5 + r() * 5) + '" stroke-linecap="round"/>';
-  }
-  let stains = "";
-  const spots = [[70, 40, 26], [TW - 90, TH - 30, 22], [TW - 40, 120, 18]];
-  for (const s of spots) {
-    stains += '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="none" stroke="' + table.stain + '" stroke-opacity="0.35" stroke-width="3"/>';
-  }
-  const ix = fx;
-  const iy = fy;
-  const iw = TW - 2 * fx;
-  const ih = TH - 2 * fy;
-  let occlusion = "";
-  for (let i = 0; i < 7; i++) {
-    const inset = i * 2.2;
-    occlusion += '<rect x="' + n(ix + inset) + '" y="' + n(iy + inset) + '" width="' + n(iw - 2 * inset) + '" height="' + n(ih - 2 * inset) +
-      '" rx="' + n(Math.max(2, 14 - inset)) + '" fill="none" stroke="' + table.feltDark + '" stroke-opacity="' + n(0.42 - i * 0.055) + '" stroke-width="2.6"/>';
-  }
-  return (
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' + TW + '" height="' + TH + '" viewBox="0 0 ' + TW + " " + TH + '">' +
-    "<defs>" +
-    '<linearGradient id="teak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + table.teakLight + '"/><stop offset="0.5" stop-color="' +
-    table.teak + '"/><stop offset="1" stop-color="' + table.teak + '"/></linearGradient>' +
-    '<radialGradient id="felt" cx="0.5" cy="0.5" r="0.75"><stop offset="0" stop-color="' + table.felt + '"/><stop offset="1" stop-color="' +
-    table.feltDark + '"/></radialGradient>' +
-    '<radialGradient id="edge" cx="0.5" cy="0.5" r="0.72"><stop offset="0.8" stop-color="' + table.teakDark + '" stop-opacity="0"/><stop offset="1" stop-color="' +
-    table.teakDark + '" stop-opacity="0.55"/></radialGradient>' +
-    "</defs>" +
-    '<rect width="' + TW + '" height="' + TH + '" fill="url(#teak)"/>' + grain + stains +
-    '<rect width="' + TW + '" height="' + TH + '" fill="url(#edge)"/>' +
-    '<rect x="' + n(ix - 2) + '" y="' + n(iy - 2) + '" width="' + n(iw + 4) + '" height="' + n(ih + 4) + '" rx="16" fill="' + table.teakDark + '" fill-opacity="0.7"/>' +
-    '<rect x="' + n(ix) + '" y="' + n(iy) + '" width="' + n(iw) + '" height="' + n(ih) + '" rx="14" fill="url(#felt)"/>' + occlusion +
-    '<path d="M ' + n(ix + 14) + "," + n(iy + ih + 3.5) + " H " + n(ix + iw - 14) + '" stroke="' + table.teakLight + '" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>' +
-    "</svg>"
-  );
-}
-
-async function buildTables(): Promise<string[]> {
-  const layout = readJson("config/table.json");
-  const lines: string[] = [];
-  for (const id of ["sunshower", "storm-lantern"]) {
-    const theme = readJson("config/themes/" + id + ".json");
-    lines.push(await writeImage(tableSvg(theme.table, layout), "tables/" + id, 80));
-  }
-  return lines;
-}
-
 // ------------------------------------------------------------------ main
 
 async function main(): Promise<void> {
@@ -341,7 +260,6 @@ async function main(): Promise<void> {
   if (all || want.includes("atlas")) lines.push(await buildAtlas());
   if (all || want.includes("glyphs")) lines.push(buildGlyphs());
   if (all || want.includes("portraits")) lines.push(...(await buildPortraits()));
-  if (all || want.includes("tables")) lines.push(...(await buildTables()));
   process.stdout.write(lines.join("\n") + "\n");
 }
 

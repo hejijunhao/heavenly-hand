@@ -2,7 +2,7 @@
 
 A premium Singapore-style mahjong game set in the world of *The Blank Edict*. Working title.
 
-**Current phase: building v1.** Single player against three AI opponents, mobile-first in the browser, with iOS and Android to follow. The design discussion is finished and the look is locked. The rules engine and AI (M1) are merged. The 3D table and a playable hand (M2) are built on `feat/m2-table` and in review.
+**Current phase: building v1.** Single player against three AI opponents, mobile-first in the browser (portrait first, landscape supported), with iOS and Android to follow. The design discussion is finished and the look is locked. The rules engine and AI (M1) are merged. The play space and a playable hand (M2) are built on `feat/m2-table` and in review.
 
 ## Start here
 
@@ -31,7 +31,7 @@ Milestone by milestone, through pull requests. The plans are [`docs/plans/v1-pla
 | | Milestone | State |
 | --- | --- | --- |
 | M1 | Core rules and AI, playable headless | Built ([completion doc](docs/completions/phase-1-core.md)) |
-| M2 | 3D table and a playable hand on a phone viewport | Built, in review ([completion doc](docs/completions/phase-2-table.md)) |
+| M2 | The 3D play space and a playable hand on a phone, upright or on its side | Built, in review ([completion doc](docs/completions/phase-2-table.md)) |
 | M3 | Juice, polish and the win cinematic | Not started |
 
 ## Run it
@@ -45,22 +45,37 @@ pnpm typecheck        # src/core on its own (no DOM, no Node), then everything
 pnpm test             # Vitest: rules, AI, golden scenarios, soak, and the client's model, layout and import rules
 pnpm build            # the app, into dist/ (relative paths: it runs from a file bundle too)
 pnpm preview          # serve dist/ at http://127.0.0.1:4173
-pnpm e2e              # build, then the Playwright journey: 844 x 390, touch, one worker, one browser
+pnpm e2e              # build, then the Playwright journey: 390 x 844 and 844 x 390, touch, one worker, one browser
 pnpm budget           # draw calls and gzipped initial download, against the mobile budgets
 pnpm build:core       # src/core alone as a library
 ```
 
-Play is touch-first: tap a tile to select it, tap it again or flick it up to discard. Chow, Pong, Kong, Win and Pass appear as buttons when the rules offer them.
+Play is touch-first, upright or sideways: tap a tile to lift it out of your hand and see it larger, tap it again or flick it up to discard. Chow, Pong, Kong, Win and Pass appear as buttons when the rules offer them.
 
 Useful addresses (all optional, see [`docs/v1-spec.md`](docs/v1-spec.md) section 10):
 
 ```
-/?seed=2027                 that seed, straight to the table
+/?seed=2027                 that seed, straight to the game
 /?scene=deal                a fresh deal          /?scene=claim   a pong-or-chow decision
 /?scene=win                 Win is offered        /?theme=storm-lantern
 /?back=green                green tile backs      /?speed=4       faster pacing
-/?seed=11&auto=16&scale=1   sixteen of your moves played for you, at full resolution: a mid-hand table
+/?seed=11&auto=16&scale=1   sixteen of your moves played for you, at full resolution: a mid-hand view
 ```
+
+Every page has an address, for screenshots. Each works upright (390 x 844) and sideways (844 x 390); add `&scale=1` on a machine with no GPU.
+
+| Page | Address |
+| --- | --- |
+| Boot, loading | `/?screen=loading` |
+| Menu | `/?screen=menu` (or just `/`) |
+| Settings | `/?screen=settings` |
+| Theme | `/?screen=theme` |
+| Deal | `/?scene=deal` |
+| Claim prompt | `/?scene=claim` |
+| Win offered | `/?scene=win` |
+| Result at the end of a hand | `/?screen=results` |
+| Final scores at the end of the round | `/?screen=final&speed=20` (plays a whole round first) |
+| Pause menu over a game | `/?scene=deal&screen=menu` |
 
 In the browser console, `__hh` shows the seed, the table model and the frame counters, and `__hh.step()` plays a sensible move for you.
 
@@ -75,7 +90,7 @@ pnpm play --help
 pnpm ai:stats                           # win, deal-in and claim rates over 1,000 seeded hands
 ```
 
-Content is rebuilt with `pnpm assets` (the placeholder tile atlas, portrait cards and table textures, from sources in the repo) and `pnpm scenes` (the three named scenes). Their outputs are committed, so a build needs no image tools.
+Content is rebuilt with `pnpm assets` (the placeholder tile atlas and the portrait cards, from sources in the repo) and `pnpm scenes` (the three named scenes). Their outputs are committed, so a build needs no image tools.
 
 **Headless machines.** The journey and the budget report need Chromium (`pnpm exec playwright install chromium`). With no GPU it renders WebGL in software, which is slow but correct; the tests speed the pacing up and fix the resolution scale for that reason. If the machine lacks Chromium's system libraries and you cannot install them, unpack them somewhere and set `HH_BROWSER_LIBS` to that folder.
 
@@ -86,12 +101,12 @@ Content is rebuilt with `pnpm assets` (the placeholder tile atlas, portrait card
 | `src/core/` | The rules engine and AI. Pure, seeded, no DOM or browser imports. Ports to C# |
 | `src/app/` | Boot, the game session (the only client code that calls core), scenes, settings, `window.__hh` |
 | `src/table/` | The client's picture of the table, the event pacer, the choices offered to the player |
-| `src/render/` | The 3D scene in three.js: camera fit, layout, tiles, table, backdrop, rain |
+| `src/render/` | The 3D scene in three.js: camera fit, the portrait and landscape layouts, tiles, the ground and its centre glow, rain |
 | `src/input/` | Touch gestures on the hand |
 | `src/ui/` | The HUD and menus, as DOM above the canvas |
 | `src/theme/` | Theme and tileset data, the tile atlas interface |
-| `config/` | Rules, tai table and AI for core; pacing, layout, themes, tilesets and scenes for the client ([notes](config/README.md)) |
-| `assets/` | The tile atlas, table textures, portrait cards and fonts the build ships |
+| `config/` | Rules, tai table and AI for core; pacing, the two layouts, themes, tilesets and scenes for the client ([notes](config/README.md)) |
+| `assets/` | The tile atlas, portrait cards and fonts the build ships |
 | `src/headless/` | Transcript, play loop, scenario runner, command line |
 | `tests/` | Vitest suites. `tests/scenarios/` are the language-neutral golden scenarios |
 | `e2e/` | The Playwright journey |

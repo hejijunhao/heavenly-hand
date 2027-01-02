@@ -37,9 +37,9 @@ describe("config files", () => {
     expect(names.filter(isCoreConfig)).toEqual(["ai.json", "rules/sg-v1.json"]);
     expect(names.filter((name) => !isCoreConfig(name))).toEqual([
       "feel.json",
+      "layout.json",
       "opponents.json",
       "scenes.json",
-      "table.json",
       "themes/storm-lantern.json",
       "themes/sunshower.json",
       "tilesets/first-table-bone.json",

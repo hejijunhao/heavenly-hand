@@ -4,6 +4,36 @@ One entry per pull request, newest first: what changed, where, how and why.
 
 ---
 
+## M2: the play space and a playable hand (`feat/m2-table`)
+
+**What.** The game on a screen. One player against Kai, Ah Ma and Pak Rahim, by touch, on a phone held upright or on its side: deal, draw and discard, chow, pong, kong, win, the tally, the next hand, a whole round. All 148 tiles are one instanced mesh in a Sunshower scene with rain; Storm Lantern is one tap away in the Theme menu. There is no table: after Phil's review of the first pass, the middle of the screen is an abstract space where the discards lie, and portrait is the first layout with landscape supported. `src/core/` is unchanged.
+
+**Where.**
+
+- `src/app/`: boot, URL parameters, settings, the frame loop, `window.__hh`, and `session.ts`, the only client code that calls core.
+- `src/table/`: the table model built from seat 0's view, the event pacer, the choices offered to the player.
+- `src/render/`: camera fit, the portrait and landscape layouts, the instanced tiles and their shader, the ground with its centre glow, the light rig, rain.
+- `src/input/`: tap and flick. `src/ui/`: the HUD, portrait cards, action buttons, the result, the menu, as DOM. `src/theme/`: theme and tileset data and the tile atlas interface.
+- `config/`: `feel.json` (pacing, motion, input, resolution), `layout.json` (the two layouts), `themes/`, `tilesets/`, `opponents.json`, `scenes.json`. Field notes in `config/README.md`.
+- `assets/`: the placeholder tile atlas, portrait cards, fonts, CJK outlines. `scripts/build-assets.ts`, `build-scenes.ts` and `budget.ts`.
+- `e2e/journey.spec.ts` and `playwright.config.ts`; eight new Vitest files in `tests/`.
+- `index.html`, `vite.config.ts` (the app build), `vite.core.config.ts` (M1's core-only build, kept as `pnpm build:core`), `.github/workflows/ci.yml` (budget and core build added to `check`; a new `journey` job).
+- Docs: `docs/plans/m2-table-plan.md`, `docs/completions/phase-2-table.md`; `docs/v1-spec.md`, `docs/art-direction.md`, `docs/tiles.md`, `CLAUDE.md` and `README.md` brought in line.
+
+**How.**
+
+- One-way flow. The session hands seat 0's view of each batch of events to a pacer, which releases them one at a time into a table model; the renderer and the UI draw the model; input and buttons send back one of the option objects core offered. An import test keeps three.js in `src/render/`, the scene out of `src/ui/`, and core's engine out of everything but the session.
+- The layout is pure arithmetic from the model, with two sets of numbers, portrait and landscape, picked by aspect ratio. A river in the middle holds every discard in the order thrown; each seat has a zone for its melds and bonus tiles; the wall and the opponents' hands are implied by counts. The camera is pulled back until the play space and the cards fit the room the hand leaves inside the safe area.
+- The player's hand is on a rail just in front of the camera, its tiles scaled to a set size on screen: about 27 px upright, about 50 sideways. A selected tile leaves the row and is shown twice the size above it in portrait.
+- Four draw calls: ground, tiles, shadows, rain. The tile shader fakes gloss with a blurred environment image drawn from theme numbers and a rim term; there is no clearcoat and no shadow map. Every look and timing number is in config.
+- The tile faces are behind an interface that answers "where is kind X" and nothing else. The atlas behind it is a placeholder, built by loading the old tile generator unchanged and arranging its primitives into all 46 faces.
+- Scenes are explicit walls with scripted intents, like golden scenarios. Every page has an address (`?scene=`, `?screen=`), so it can be screenshotted in both orientations.
+- Fonts are bundled and loaded through the FontFace API from theme data. The few CJK characters the UI shows are drawn from outlines, so no CJK font ships.
+
+**Why.** M2 of the v1 plan: the point at which the game can be played and judged. The first pass proved the pipeline from core's events to a playable 3D table. Phil's review then set the direction the rest of v1 builds on: the phone is held upright, and the space the tiles live in does not pretend to be furniture. Both changes were layout and scene data plus one removed mesh, because the renderer had never owned anything but how things look.
+
+---
+
 ## M1: core rules and AI (`feat/m1-core`)
 
 **What.** The first game code: a complete Singapore-rules mahjong engine and three-knob AI that plays headless. One hand through to a full round: deal, flowers and animals, draw and discard, chow, pong, all three kongs, claim priority, win detection, tai scoring with the cap and the one-tai minimum, shooter-pays, the drawn hand, dealer rotation. No screen yet.

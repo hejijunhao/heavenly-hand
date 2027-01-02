@@ -5,11 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#2F6B45" />
     <title>Heavenly Hand 天胡</title>
+    <style>
+      /* The boot screen: up from the first paint until the first theme is loaded. No font and no image is needed for it. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #1f6f58;
+        color: #f7eccd;
+        font: 600 clamp(18px, 6vw, 26px) Georgia, "Times New Roman", serif;
+        letter-spacing: 0.08em;
+      }
+      #boot svg {
+        width: 64px;
+        height: 64px;
+        color: #d4492f;
+        transform: rotate(4deg);
+      }
+      #boot i {
+        display: block;
+        width: 84px;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgba(247, 236, 205, 0.15), #f7eccd, rgba(247, 236, 205, 0.15));
+        background-size: 200% 100%;
+        animation: boot-run 1.2s linear infinite;
+      }
+      @keyframes boot-run {
+        from {
+          background-position: 100% 0;
+        }
+        to {
+          background-position: -100% 0;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="app">
-      <canvas id="stage" aria-label="The mahjong table"></canvas>
+      <canvas id="stage" aria-label="The play space"></canvas>
       <div id="ui"></div>
+    </div>
+    <div id="boot" role="status" aria-label="Loading">
+      <!--boot-mark-->
+      <span>HEAVENLY HAND</span>
+      <i></i>
     </div>
     <script type="module" src="/src/app/main.ts"></script>
   </body>
